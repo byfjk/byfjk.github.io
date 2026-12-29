@@ -6,87 +6,114 @@
 <title>by.fjk · Send</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F2EEE9">
+<link rel="apple-touch-icon" href="../studio/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --cream:#F2EEE9; --card:#FCFBF9; --ink:#3A3430; --muted:#8C837B; --line:#E2DBD3; --green:#2E7D5B; --rose:#A89A8C; --rose-d:#7C6F63; --red:#B4473A; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--cream); color:var(--ink); font-family:system-ui,-apple-system,sans-serif; -webkit-text-size-adjust:100%; }
-  main { max-width:560px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); }
-  .brand { font-family:Georgia,serif; font-style:italic; font-size:26px; }
-  h1 { font-family:Georgia,serif; font-weight:600; font-size:30px; margin:14px 0 2px; }
-  .sub { color:var(--muted); font-size:15px; margin:0 0 16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; }
-  label.l { display:block; font-weight:500; font-size:15px; margin:14px 0 8px; }
-  label.l:first-child { margin-top:0; }
-  .pick { display:flex; gap:10px; flex-wrap:wrap; }
-  .add, .th { width:96px; height:96px; border-radius:14px; }
-  .add { border:1.5px dashed var(--rose); background:#fff; color:var(--rose-d); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:13px; cursor:pointer; }
-  .th { position:relative; overflow:hidden; border:1px solid var(--line); background:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--muted); }
-  .th img { width:100%; height:100%; object-fit:cover; }
-  .th button { position:absolute; top:5px; right:5px; width:24px; height:24px; border-radius:50%; border:none; background:rgba(40,34,30,.65); color:#fff; font-size:15px; line-height:1; }
-  textarea { width:100%; min-height:140px; border:1px solid var(--line); border-radius:14px; padding:12px; font:inherit; font-size:16px; color:var(--ink); background:#fff; resize:vertical; }
-  .go { width:100%; border:none; border-radius:999px; background:var(--green); color:#fff; font-size:17px; font-weight:500; padding:16px; margin-top:16px; cursor:pointer; }
-  .go:disabled { opacity:.5; }
-  .alt { display:block; width:100%; border:none; background:none; color:var(--muted); font-size:15px; padding:14px 0 0; cursor:pointer; }
-  .note { color:var(--muted); font-size:13.5px; margin:10px 0 0; line-height:1.5; }
-  .err { color:var(--red); font-size:14px; margin-top:10px; display:none; }
-  .done { text-align:center; padding:40px 10px; display:none; }
-  .done b { display:block; font-family:Georgia,serif; font-size:26px; margin-bottom:6px; }
+  /* same colours and fonts as the studio */
+  :root{ --cream:#F2EEE9; --card:#FCFBF9; --ink:#3A3430; --muted:#8C837B; --line:#E2DBD3; --blush:#E9E3DC; --rose:#A89A8C;
+         --rose-d:#7C6F63; --red:#B4473A; --green:#2E7D5B; --serif:'Cormorant Garamond', Georgia, serif; --sans:'Jost', system-ui, sans-serif; }
+  *{ box-sizing:border-box; min-width:0; }
+  body{ margin:0; background:var(--cream); color:var(--ink); font:16px/1.5 var(--sans); -webkit-font-smoothing:antialiased; }
+  button, input, textarea{ font:inherit; color:inherit; }
+  .app{ max-width:780px; margin:0 auto; min-height:100vh; padding-top:env(safe-area-inset-top); }
+  .top{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 8px; }
+  .brand{ cursor:pointer; -webkit-tap-highlight-color:transparent; display:flex; align-items:center; gap:9px; font-family:var(--serif); font-style:italic; font-weight:500; font-size:23px; line-height:1; border:none; background:none; padding:0; }
+  .brand img{ width:36px; height:36px; border-radius:50%; border:1px solid var(--line); }
+  .back{ border:1px solid var(--line); background:var(--card); color:var(--rose-d); border-radius:999px; padding:7px 13px; font-size:14px; cursor:pointer; }
+  main{ padding:4px 18px calc(28px + env(safe-area-inset-bottom)); }
+  h1{ font-family:var(--serif); font-weight:600; font-size:32px; line-height:1.1; margin:6px 0 2px; }
+  .sub{ color:var(--muted); font-size:15px; margin:0 0 14px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; }
+  .l{ display:block; font-weight:500; font-size:15px; margin:16px 0 8px; } .l:first-child{ margin-top:0; }
+  .in{ width:100%; border:1.5px solid var(--line); background:var(--cream); border-radius:12px; padding:11px 13px; min-height:150px; font-size:16px; outline:none; resize:vertical; -webkit-appearance:none; }
+  .in:focus{ border-color:var(--rose); }
+  .pick{ display:flex; gap:10px; flex-wrap:wrap; }
+  .add{ width:86px; height:86px; border-radius:14px; border:1.5px dashed var(--rose); background:var(--card); color:var(--rose-d); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:12.5px; cursor:pointer; }
+  .th{ position:relative; width:86px; height:86px; border-radius:14px; overflow:hidden; border:1px solid var(--line); background:var(--card); display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--muted); }
+  .th img{ width:100%; height:100%; object-fit:cover; }
+  .th button{ position:absolute; top:4px; right:4px; width:24px; height:24px; border-radius:50%; border:none; background:rgba(40,34,30,.65); color:#fff; font-size:14px; line-height:1; cursor:pointer; }
+  .big{ width:100%; border:none; background:var(--green); color:#fff; border-radius:999px; padding:15px; font-weight:500; min-height:52px; margin-top:18px; cursor:pointer; font-size:16px; }
+  .big.ink{ background:var(--ink); color:var(--cream); }
+  .linkbtn{ display:block; width:100%; border:none; background:none; color:var(--muted); font-size:14.5px; padding:12px 0 0; cursor:pointer; }
+  .hint{ color:var(--muted); font-size:13.5px; margin:10px 0 0; line-height:1.5; }
+  .err{ color:var(--red); font-size:14px; margin-top:10px; display:none; }
+  .done{ display:none; text-align:center; padding:60px 10px 0; }
+  .done .ok{ width:64px; height:64px; border-radius:50%; background:#E3F1EA; color:var(--green); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; }
 </style>
 </head>
 <body>
-<main>
-  <div class="brand">by.fjk</div>
-  <section id="form">
-    <h1 id="title">Send preview</h1>
-    <p class="sub" id="who"></p>
-    <div class="card">
-      <label class="l">Image</label>
-      <div class="pick" id="pick"></div>
-      <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
-      <label class="l" for="text">Message</label>
-      <textarea id="text"></textarea>
-    </div>
-    <button class="go" id="go" type="button">Share</button>
-    <p class="note" id="how">Your phone’s share menu opens: tap WhatsApp, then the customer. The message is also copied, in case WhatsApp leaves it out.</p>
-    <div class="err" id="err"></div>
-    <button class="alt" id="chat" type="button">Open the chat without the image</button>
-  </section>
-  <section class="done" id="done"><b>Sent 🤍</b><span class="sub">You can close this page and go back to the studio.</span></section>
-</main>
+<div class="app">
+  <div class="top">
+    <button class="brand" id="home" type="button" aria-label="Back to the studio"><img src="data:image/jpeg;base64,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" alt="">by.fjk</button>
+    <button class="back" id="back" type="button">‹ Studio</button>
+  </div>
+  <main>
+    <section id="form">
+      <h1 id="title">Share preview</h1>
+      <p class="sub" id="who"></p>
+      <div class="card">
+        <label class="l" id="imgLabel">Preview</label>
+        <div class="pick" id="pick"></div>
+        <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
+        <label class="l" for="text">Message</label>
+        <textarea class="in" id="text"></textarea>
+      </div>
+      <div class="err" id="err"></div>
+      <button class="big" id="go" type="button">Share on WhatsApp</button>
+      <p class="hint">Your phone’s share menu opens: tap WhatsApp, then this customer. The message is also copied, in case WhatsApp leaves it out.</p>
+      <button class="linkbtn" id="chat" type="button">Open the chat without the image</button>
+    </section>
+    <section class="done" id="done">
+      <div class="ok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h1>Sent 🤍</h1>
+      <p class="sub">The order is already updated in the studio.</p>
+      <button class="big ink" id="done-back" type="button">Back to the studio</button>
+    </section>
+  </main>
+</div>
 <script>
   // Opened from the by.fjk studio with ?to=<number>&text=<message>&who=<name>&no=<order>&kind=<preview|edits|final>
   var p = new URLSearchParams(location.search), files = [];
   var to = (p.get('to') || '').replace(/\D/g, ''), kind = p.get('kind') || 'preview';
-  document.getElementById('title').textContent = kind === 'final' ? 'Send final design' : kind === 'edits' ? 'Send edits' : 'Send preview';
-  document.getElementById('who').textContent = [p.get('who'), p.get('no')].filter(Boolean).join(' · ');
-  document.getElementById('text').value = p.get('text') || '';
   function $(id) { return document.getElementById(id); }
+  $('title').textContent = kind === 'final' ? 'Send final design' : kind === 'edits' ? 'Send edits' : 'Share preview';
+  $('imgLabel').textContent = kind === 'final' ? 'Final design' : kind === 'edits' ? 'Edited design' : 'Preview';
+  $('who').textContent = [p.get('who'), p.get('no')].filter(Boolean).join(' · ');
+  $('text').value = p.get('text') || '';
+
+  // The logo (or "Studio") goes straight back: this page closes, or opens the studio if it can't
+  function goStudio() {
+    try { window.close(); } catch (e) {}
+    setTimeout(function () { location.href = '../studio/'; }, 250);
+  }
+  $('home').onclick = goStudio; $('back').onclick = goStudio; $('done-back').onclick = goStudio;
+
   function draw() {
     var h = files.map(function (f, i) {
       return '<div class="th">' + (f.type.indexOf('image/') === 0 ? '<img alt="" src="' + URL.createObjectURL(f) + '">' : 'PDF') +
         '<button type="button" data-rm="' + i + '" aria-label="Remove">×</button></div>';
     }).join('');
-    if (files.length < 6) h += '<button type="button" class="add" id="add"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' + (files.length ? 'Add more' : 'Add image') + '</button>';
+    if (files.length < 6) h += '<button type="button" class="add" id="add"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' + (files.length ? 'Add more' : 'Add image') + '</button>';
     $('pick').innerHTML = h;
     Array.prototype.forEach.call($('pick').querySelectorAll('[data-rm]'), function (b) { b.onclick = function () { files.splice(+b.dataset.rm, 1); draw(); }; });
     if ($('add')) $('add').onclick = function () { $('file').click(); };
   }
   $('file').onchange = function (e) { files = files.concat(Array.prototype.slice.call(e.target.files)).slice(0, 6); e.target.value = ''; $('err').style.display = 'none'; draw(); };
-  function openChat() { location.href = 'https://wa.me/' + to + '?text=' + encodeURIComponent($('text').value); }
-  $('chat').onclick = openChat;
+  $('chat').onclick = function () { location.href = 'https://wa.me/' + to + '?text=' + encodeURIComponent($('text').value); };
   $('go').onclick = function () {
     var text = $('text').value, err = $('err');
     if (!files.length) { err.textContent = 'Add the image first.'; err.style.display = 'block'; return; }
-    var data = { files: files, text: text };
     if (!navigator.share || !navigator.canShare || !navigator.canShare({ files: files })) {
       err.textContent = 'This browser can’t share files. Tap “Open the chat without the image” and attach it there.'; err.style.display = 'block'; return;
     }
     try { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {}); } catch (e) {}
-    navigator.share(data).then(function () {
-      $('form').style.display = 'none'; $('done').style.display = 'block';
+    navigator.share({ files: files, text: text }).then(function () {
+      $('form').style.display = 'none'; $('done').style.display = 'block'; window.scrollTo(0, 0);
     }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
-      err.textContent = 'The share menu didn’t open (' + (e && e.name || 'error') + '). Tap “Open the chat without the image” and attach it there.'; err.style.display = 'block';
+      err.textContent = 'The share menu didn’t open. Tap “Open the chat without the image” and attach it there.'; err.style.display = 'block';
     });
   };
   draw();
