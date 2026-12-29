@@ -478,7 +478,10 @@
       <h2 id="mDaysTitle">This month, day by day</h2>
       <div class="card mchart"><div id="mDays"></div></div>
       <h2>By service</h2>
+      <p class="hint" style="margin:-4px 0 8px">The service price. Add-ons are counted below.</p>
       <div class="card" id="mSvc"></div>
+      <h2>Add-ons</h2>
+      <div class="card" id="mAddons"></div>
       <h2>Waiting for payment</h2>
       <div class="card" id="mWait"></div>
       <p class="hint" id="mNote" style="margin-top:10px"></p>
@@ -668,8 +671,18 @@ const SAMPLE = (() => {
   const past = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
   const today = iso(d0);
   const sid = (n) => 'FJK' + today.slice(8, 10) + today.slice(5, 7) + today.slice(2, 4) + String(n - 1000).padStart(2, '0');
+  const sampleAddons = (n, svc) => {   // a few add-ons on the sample orders
+    const l = [];
+    if (n % 3 === 0 && svc !== 'Custom design') l.push(['Fast track (24 hrs)', 5]);
+    if (n % 5 === 0 && svc !== 'Custom logo') l.push(['Hand-drawn logo', 5]);
+    if (n % 7 === 0 && svc !== 'Custom logo') l.push(['Extra posts × 2', 10]);
+    if (n % 4 === 1 && svc === 'Template') l.push(['Change colour', 10]);
+    if (n % 6 === 2 && svc === 'Custom logo') l.push(['Add name', 5]);
+    if (n % 8 === 3 && svc !== 'Custom logo') l.push(['Open file', 5]);
+    return { text: l.length ? '\nAdd-ons: \n' + l.map(([t, k]) => t + ' +' + k + ' KD').join('\n') : '', kd: l.reduce((a, x) => a + x[1], 0) };
+  };
   const mk = (n, name, service, status, due, extra) => Object.assign({ row: n - 999, no: sid(n), name, service, status, due, revDue: '', revisions: 0,
-    received: past(1 + (n % 6)), details: 'Template: T05\nOccasion: Wedding\nNames: ' + name + '\nLanguage: Both\nFormat: Post' + (n % 3 === 0 ? '\nAdd-ons: \nFast track (24 hrs) +5 KD' : '') + '\nPrice: ' + ({ 'Template': 10, 'Custom design': 25, 'Custom logo': 5 }[service] + (n % 3 === 0 ? 5 : 0)) + ' KD', whatsapp: '+965 5' + String(n).padStart(7, '1'),
+    received: past(1 + (n % 6)), details: 'Template: T05\nOccasion: Wedding\nNames: ' + name + '\nLanguage: Both\nFormat: Post' + sampleAddons(n, service).text + '\nPrice: ' + ({ 'Template': 10, 'Custom design': 25, 'Custom logo': 5 }[service] + sampleAddons(n, service).kd) + ' KD', whatsapp: '+965 5' + String(n).padStart(7, '1'),
     payment: 'Not paid', firstSent: '', notes: '', told: 'Yes' }, extra || {});
   let orders = [
     mk(1001, 'Noura A.', 'Template', 'Delivered', past(6), { firstSent: past(7), payment: 'Paid', revisions: 1 }),
@@ -1165,12 +1178,22 @@ function renderMoney(animate) {
   if (avg > 0) ds += `<line x1="${L}" x2="${W}" y1="${dy(avg)}" y2="${dy(avg)}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 4" opacity=".55"/><line x1="${W - 18}" x2="${W}" y1="${T - 5}" y2="${T - 5}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 4" opacity=".55"/><text class="ax" x="${W - 22}" y="${T - 1}" text-anchor="end" style="fill:var(--ink)">avg ${kd1(avg)}/day</text>`;
   $('mDays').innerHTML = ds + '</svg>'; bindTips($('mDays'));
  
-  // by service
-  const svcs = SERVICES.map((sv) => { const os = sel.filter((o) => o.service === sv); return { sv, v: sum(os), n: os.length }; }).filter((r) => r.n).sort((a, b) => b.v - a.v);
-  const smax = Math.max(1, ...svcs.map((r) => r.v));
-  $('mSvc').innerHTML = svcs.length ? `<div class="msvc">${svcs.map((r) => `<div>${esc(r.sv)}<em>${r.n} ${r.n === 1 ? 'order' : 'orders'} · ${Math.round(100 * r.v / (tot || 1))}%</em></div><div class="tr"><div data-w="${100 * r.v / smax}"></div></div><b>${kd(r.v)}</b>`).join('')}</div>`
-    : '<div class="empty">No priced orders in this period.</div>';
-  requestAnimationFrame(() => $('mSvc').querySelectorAll('[data-w]').forEach((b) => { b.style.width = b.dataset.w + '%'; }));
+  // by service (every service, even with no orders yet): the order price without its add-ons
+  const ord = (n) => n + ' ' + (n === 1 ? 'order' : 'orders');
+  const rowsHtml = (rows, unit) => { const mx = Math.max(1, ...rows.map((r) => r.v));
+    return `<div class="msvc">${rows.map((r) => `<div style="${r.n ? '' : 'opacity:.5'}">${esc(r.name)}<em>${unit(r.n)}${r.n ? ' · ' + Math.round(100 * r.v / (tot || 1)) + '%' : ''}</em></div><div class="tr"><div data-w="${100 * r.v / mx}"></div></div><b style="${r.n ? '' : 'opacity:.5'}">${kd(r.v)}</b>`).join('')}</div>`; };
+  const svcs = SERVICES.map((sv) => { const os = sel.filter((o) => o.service === sv); return { name: sv, v: os.reduce((n, o) => n + amountOf(o) - addonsOf(o), 0), n: os.length }; })
+    .sort((a, b) => b.v - a.v || b.n - a.n);
+  $('mSvc').innerHTML = rowsHtml(svcs, ord);
+  // add-ons: every add-on, how many times it was picked and what it brought in
+  const defs = (D.addons || []).map((d) => ({ id: d.id, name: d.id === 'fast' ? 'Fast track' : String(d.name).replace(/ \(24 hrs\)/, ''), full: d.name, v: 0, n: 0 }));
+  sel.forEach((o) => { const m = String(o.details || '').match(/Add-ons:([\s\S]*?)(?:\nPrice:|$)/i); if (!m) return;
+    m[1].split('\n').forEach((line) => { const t = line.trim(); if (!t) return; const d = defs.find((x) => t.indexOf(x.full) === 0 || t.toLowerCase().indexOf(x.name.toLowerCase()) === 0);
+      const kdv = (t.match(/\+\s*([\d.]+)\s*KD/i) || [])[1], q = (t.match(/×\s*(\d+)/) || [])[1];
+      if (d) { d.n += Number(q) || 1; d.v += Number(kdv) || 0; } }); });
+  defs.sort((a, b) => b.v - a.v || b.n - a.n);
+  $('mAddons').innerHTML = defs.length ? rowsHtml(defs, (n) => n ? n + (n === 1 ? ' time' : ' times') : 'Not picked yet') : '<div class="empty">No add-ons set up.</div>';
+  requestAnimationFrame(() => ['mSvc', 'mAddons'].forEach((id) => $(id).querySelectorAll('[data-w]').forEach((b) => { b.style.width = b.dataset.w + '%'; })));
  
   // waiting for payment: every picked-up order that isn't paid (any period), oldest first
   const wait = priced.filter((o) => payState(o) === 'unpaid').sort((a, b) => (a.received || '') < (b.received || '') ? -1 : 1);
