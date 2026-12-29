@@ -1584,6 +1584,17 @@ function fillMsg() {
   const amt = $('msg-amt') && Number($('msg-amt').value) > 0 ? String(Number($('msg-amt').value)) : '';
   $('msg-text').value = waText(amt ? Object.assign({}, o, { details: 'Price: ' + amt + ' KD' }) : o, msgCtx.kind, { link: $('msg-link') ? $('msg-link').value.trim() : '' });
 }
+// Copying a picture lets WhatsApp open straight on the customer's chat: she just pastes it there
+const canCopyImage = () => { try { return !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem); } catch (e) { return false; } };
+function toPng(file) {          // iPhone copies pictures as PNG; big photos are scaled down first
+  return createImageBitmap(file).then((bm) => {
+    const k = Math.min(1, 2400 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not copy the image'))), 'image/png'));
+  });
+}
+const pasteMode = () => msgFiles.length === 1 && msgFiles[0].type.startsWith('image/') && canCopyImage();
 const canShareFiles = (files) => { try { return !noShare && !!navigator.share && !!navigator.canShare && navigator.canShare({ files }); } catch (e) { return false; } };
 function drawPick() {
   $('msg-pick').innerHTML = msgFiles.map((file, i) => `<div class="th">${file.type.startsWith('image/') ? `<img alt="" src="${URL.createObjectURL(file)}">` : 'PDF'}<button type="button" data-rm="${i}" aria-label="Remove">×</button></div>`).join('') +
@@ -1591,9 +1602,12 @@ function drawPick() {
   $('msg-pick').querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { msgFiles.splice(Number(b.dataset.rm), 1); drawPick(); }; });
   if ($('msg-addfile')) $('msg-addfile').onclick = () => $('msg-file').click();
   const share = msgFiles.length && canShareFiles(msgFiles);
-  $('msg-how').textContent = !msgFiles.length ? 'Add the image, or just send the message and attach it in WhatsApp.'
+  $('msg-how').innerHTML = !msgFiles.length ? 'Add the image, or just send the message and attach it in WhatsApp.'
+    : pasteMode() ? 'WhatsApp opens <b>this customer’s chat</b> with the message typed, and the image is copied: tap the message box, <b>Paste</b>, then send.' +
+        (share ? ' <button type="button" class="lk" id="msg-viamenu">Use the share menu instead</button>' : '')
     : share ? 'Your phone’s share menu opens: tap WhatsApp, then this customer. The message is also copied, in case you need to paste it.'
     : 'WhatsApp opens this customer’s chat with the message typed. Attach the image there.';
+  if ($('msg-viamenu')) $('msg-viamenu').onclick = () => sendViaMenu();
 }
 $('msg-alt').onclick = () => {
   if (!msgCtx) return;
@@ -1619,6 +1633,20 @@ $('msg-send').onclick = () => {
     closeFS(); act(action, no);
     return;
   }
+  if (pasteMode()) {    // copy the picture, open the customer's chat with the message typed
+    navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(msgFiles[0]) })])
+      .then(() => setTimeout(() => toast('Image copied · paste it in the chat'), 600))
+      .catch(() => setTimeout(() => toast('Couldn’t copy the image: attach it in WhatsApp', 'err'), 600));
+    window.open('https://wa.me/' + waNum(o.whatsapp) + '?text=' + encodeURIComponent(text), '_blank');
+    closeFS(); act(action, no);
+    return;
+  }
+  sendViaMenu();
+};
+function sendViaMenu() {
+  if (!msgCtx) return;
+  const o = msgOrder(); if (!o) return;
+  const err = $('msg-err'), text = $('msg-text').value.trim(), { no, action } = msgCtx;
   if (msgFiles.length && canShareFiles(msgFiles)) {
     try { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); } catch (e) {}
     navigator.share({ files: msgFiles, text }).then(() => { closeFS(); act(action, no); })
