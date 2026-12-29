@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>by.fjk · Payment</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F2EEE9">
+<style>
+  html, body { margin: 0; height: 100%; background: #F2EEE9; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  p { font-family: Georgia, serif; font-style: italic; color: #8C837B; text-align: center; margin-top: 40vh; }
+</style>
+</head>
+<body>
+  <p>by.fjk</p>
+  <script>
+    // Replace the link below with the Apps Script /exec link (the same one as in index.html, without ?page=studio)
+    var EXEC = 'https://script.google.com/macros/s/AKfycbz2I8sQkZuPZOh_nOwa7Zin3-rTQJVTgdsm_IcwM1AxAPlb6ipV9n5zVT9INEF96V5kbw/exec';
+    // Hesabe sends the payment result here (?data=...); pass it on to the thank-you page
+    var q = location.search.replace(/^\?/, '');
+    var f = document.createElement('iframe');
+    f.title = 'by.fjk payment';
+    f.src = EXEC + '?page=paid' + (q ? '&' + q : '');
+    document.body.appendChild(f);
+  </script>
+</body>
+</html>
