@@ -825,8 +825,11 @@ function waText(o, kind, extra) {
   const T = {
     confirm: ar ? `أهلاً ${first}! شكرًا لطلبك من by.fjk 🤍\nتم حجز موعد تسليم ${svc} بتاريخ ${date}.\nرقم الطلب: ${ID(o.no)}`
                 : `Hi ${first}! Thank you for your order with by.fjk 🤍\nYour ${svc} is booked for delivery on ${date}.\nOrder ${ID(o.no)}`,
-    preview: ar ? `أهلاً ${first}، المعاينة لطلبك رقم ${ID(o.no)} جاهزة 🤍\nيرجى مراجعة الأسماء والتواريخ والتهجئة، وإرسال كل التعديلات في رسالة واحدة.`
-                : `Hi ${first}, your preview for order ${ID(o.no)} is ready 🤍\nPlease check all names, dates and spelling, and send all changes in one message.`,
+    preview: o.service === 'Custom design'   // custom designs: a few options to choose from
+      ? (ar ? `أهلاً ${first}، خيارات التصميم لطلبك رقم ${ID(o.no)} جاهزة 🤍\nيرجى اختيار التصميم الذي يعجبك بالرد على صورته.\nإذا رغبت بأي تعديلات، أرسلها كلها في رسالة واحدة مع اختيارك، ويرجى أيضًا مراجعة الأسماء والتواريخ والتهجئة.`
+            : `Hi ${first}, the design options for your order ${ID(o.no)} are ready 🤍\nPlease choose the one you like by replying to its picture.\nIf you'd like any changes, send them all in one message with your choice, and please check the names, dates and spelling too.`)
+      : (ar ? `أهلاً ${first}، المعاينة لطلبك رقم ${ID(o.no)} جاهزة 🤍\nيرجى مراجعة الأسماء والتواريخ والتهجئة، وإرسال كل التعديلات في رسالة واحدة.`
+            : `Hi ${first}, your preview for order ${ID(o.no)} is ready 🤍\nPlease check all names, dates and spelling, and send all changes in one message.`),
     edits: ar ? `أهلاً ${first}، التعديلات على طلبك رقم ${ID(o.no)} جاهزة 🤍\nيرجى المراجعة وإبلاغي إن كان كل شيء مناسبًا.`
                : `Hi ${first}, the edits on order ${ID(o.no)} are ready 🤍\nPlease have a look and let me know if everything is good.`,
     pay: ar ? `أهلاً ${first}! بدأت العمل على طلبك رقم ${ID(o.no)} 🤍\nلتأكيد الطلب، يرجى إتمام الدفع${amt ? ' بقيمة ' + amt + ' د.ك' : ''} عبر الرابط:\n${link || '[رابط الدفع]'}\nشكرًا لك!`
@@ -1617,7 +1620,8 @@ let noShare = false; try { noShare = localStorage.getItem('byfjk_noshare') === '
 function openMsg(mode, o, kind, action) {
   msgCtx = { mode, no: o.no, kind: kind || 'pay', action: action || 'startpay' }; msgEdited = false;
   const titles = { pay: 'Request payment', preview: 'Share preview', edits: 'Send edits', final: 'Send final design' };
-  openFS('msg', titles[msgCtx.kind]);
+  const options = msgCtx.kind === 'preview' && o.service === 'Custom design';
+  openFS('msg', options ? 'Share design options' : titles[msgCtx.kind]);
   msgFiles = [];
   const f = document.createElement('div'); f.id = 'msgForm';
   f.innerHTML = `<p class="msgfor"><b>${esc(o.name)}</b> · ${esc(ID(o.no))} · ${esc(o.service)}${priceOf(o) ? ' · ' + esc(priceOf(o)) + ' KD' : ''}</p>` +
@@ -1634,7 +1638,7 @@ function openMsg(mode, o, kind, action) {
            <p class="hint" style="margin:6px 0 0">It goes into the message below.</p>`)
       : viaGoogle
         ? `<p class="hint" style="margin:8px 0 0">Next, your by.fjk send page opens: add the ${msgCtx.kind === 'final' ? 'final design' : 'image'} there and tap <b>Share</b>, then WhatsApp and this customer.</p>`
-        : `<label class="l">${msgCtx.kind === 'final' ? 'Final design' : msgCtx.kind === 'edits' ? 'Edited design' : 'Preview'}</label>
+        : `<label class="l">${msgCtx.kind === 'final' ? 'Final design' : msgCtx.kind === 'edits' ? 'Edited design' : options ? 'Design options <span style="color:var(--muted);font-weight:400">add all the samples</span>' : 'Preview'}</label>
          <div class="pick" id="msg-pick"></div>
          <input type="file" id="msg-file" accept="image/*,application/pdf" multiple hidden>`) +
     `<div class="lrow" style="margin-top:16px"><label class="l" for="msg-text" style="margin:0;color:var(--ink)">Message</label>${langSeg(o, 'msgLang')}</div><textarea class="in" id="msg-text" style="margin-top:8px"></textarea>` +
