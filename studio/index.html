@@ -645,6 +645,13 @@ const isEdits = (o) => o.status === 'Revision' || (o.status === 'In progress' &&
 const isWork = (o) => o.status === 'Confirmed' || o.status === 'In progress' || o.status === 'Revision';
 const dueOf = (o) => (isEdits(o) ? (o.revDue || o.due) : o.due);
 let D = null, tab = 'today', filter = 'All', type = 'All', busy = false;
+// Where she was, so pulling down to refresh (which reloads the page) brings her back to the same screen
+const VIEW_KEY = 'byfjk_view';
+let VIEW0 = null; try { VIEW0 = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch (e) {}
+if (VIEW0 && Date.now() - (VIEW0.at || 0) < 30 * 60 * 1000) {
+  if (['today', 'orders', 'dash', 'money', 'avail', 'ann'].includes(VIEW0.tab)) tab = VIEW0.tab;
+  if (VIEW0.filter) filter = VIEW0.filter; if (VIEW0.type) type = VIEW0.type;
+} else VIEW0 = null;
 const TYPES = [['All', 'All'], ['Fast', '⚡ Fast track'], ['Template', 'Template'], ['Custom design', 'Custom'], ['Custom logo', 'Logo'], ['Edits', 'Edits']];
 // "Edits" = orders where the customer asked for edits she still has to make
 const ofType = (o) => type === 'All' || (type === 'Edits' ? isEdits(o) : type === 'Fast' ? fastOpen(o) : o.service === type);
@@ -1135,7 +1142,7 @@ function renderAdd() {
 }
  
 // ---------- Money ----------
-let mPeriod = 'month';
+let mPeriod = (VIEW0 && VIEW0.mPeriod) || 'month';
 const kd = (v) => (Math.round(v * 1000) / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' KD';
 const kd1 = (v) => (Math.round(v * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' KD';   // averages
 const amountOf = (o) => Number(priceOf(o)) || 0;
@@ -1997,7 +2004,21 @@ function showApp() {
   document.querySelector('nav').style.display = '';
   $('refresh').style.display = ''; $('availBtn').style.display = ''; $('annBtn').style.display = '';
   go(tab);
+  if (VIEW0) {   // back to the same place after a refresh
+    const v = VIEW0; VIEW0 = null;
+    if (v.q && $('q')) { $('q').value = v.q; renderOrders(); }
+    if (v.y) requestAnimationFrame(() => window.scrollTo(0, v.y));
+    if (v.open != null && D && D.orders.some((o) => String(o.no) === String(v.open))) openSheet(v.open);
+  }
 }
+function saveView() {
+  try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ tab, filter, type, mPeriod, q: $('q') ? $('q').value : '',
+    y: window.scrollY, open: openNo, at: Date.now() })); } catch (e) {}
+}
+window.addEventListener('pagehide', saveView);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveView(); });
+let viewT = 0; window.addEventListener('scroll', () => { clearTimeout(viewT); viewT = setTimeout(saveView, 300); }, { passive: true });
+document.addEventListener('click', () => setTimeout(saveView, 0));
 function load() {
   if (!pass) { showLock(); return; }
   $('refresh').classList.add('spin');
