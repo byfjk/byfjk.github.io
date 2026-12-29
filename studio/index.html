@@ -516,7 +516,7 @@
     <section class="view" id="v-avail">
       <button class="danger" data-home type="button" style="color:var(--rose-d);padding:0 0 6px">‹ Back</button>
       <div class="headrow"><h1>Time off</h1><button class="addpill" id="offNew" type="button">+ Add</button></div>
-      <p class="sub">No orders are booked or planned on these days, and fast track is off.</p>
+      <p class="sub">No new orders are booked on these days. You choose for each time off whether fast track stays open.</p>
       <div class="list" id="offList"></div>
     </section>
  
@@ -532,6 +532,8 @@
           <p class="hint" style="margin:6px 0 0">Optional. Each one goes to the first free working day after the time off.</p>
           <div class="due-list" id="off-moves" style="display:none"></div>
         </div>
+        <label class="switch" style="margin-top:16px"><input type="checkbox" id="off-fast"><span></span><b>Accept fast track during this time off</b></label>
+        <p class="hint" id="off-fasthint" style="margin:6px 0 0"></p>
         <label class="switch" id="off-annwrap" style="margin-top:16px"><input type="checkbox" id="off-ann"><span></span><b>Also post an announcement</b></label>
         <div id="slot-off"></div>
     </div>
@@ -738,7 +740,7 @@ const SAMPLE = (() => {
     days: wd.slice(0, 10), pattern: '0000110', blocked: JSON.parse(JSON.stringify(sampleOff)), announcements: JSON.parse(JSON.stringify(sampleAnn)),
     next: { 'Template': wd[2], 'Custom design': wd[5], 'Custom logo': wd[5] }, hesabe: true,
     prices: { 'Custom design': 25, 'Template': 10, 'Custom logo': 5 },
-    addons: [{ id: 'fast', name: 'Fast track (24 hrs)', price: 5, only: ['Template', 'Custom logo'] }, { id: 'extra', name: 'Extra posts', price: 5, perItem: true, only: ['Template', 'Custom design'] },
+    addons: [{ id: 'fast', name: 'Fast track (24 hrs)', price: 5, only: ['Template', 'Custom logo', 'Custom design'] }, { id: 'extra', name: 'Extra posts', price: 5, perItem: true, only: ['Template', 'Custom design'] },
              { id: 'color', name: 'Change colour', price: 10, only: ['Template'] }, { id: 'logo', name: 'Hand-drawn logo', price: 5, only: ['Template', 'Custom design'] },
              { id: 'open', name: 'Open file', price: 5, only: ['Template', 'Custom design'] }, { id: 'name', name: 'Add name', price: 5, only: ['Custom logo'] }], orders: JSON.parse(JSON.stringify(orders)) });
   var sampleOff = [], sampleAnn = [];
@@ -941,7 +943,7 @@ function isOpenDay(iso) {
 }
 const inTimeOff = (iso) => (D.blocked || []).some((r) => iso >= r.from && iso <= r.to);
 // Work can sit on a time-off day only for orders that were already booked when the time off was added
-const canPlanOn = (iso, o) => { const r = (D.blocked || []).find((x) => iso >= x.from && iso <= x.to); return !r || !r.added || (o.received || '') <= r.added; };
+const canPlanOn = (iso, o) => { const r = (D.blocked || []).find((x) => iso >= x.from && iso <= x.to); return !r || (o.fast && r.fast) || !r.added || (o.received || '') <= r.added; };
 // Free for new work: a working day that isn't time off
 function isWorkday(iso) { return isOpenDay(iso) && !inTimeOff(iso); }
 // Every working day up to `end`, time off included: orders already booked there stay where they are
@@ -1480,11 +1482,16 @@ function periodText(a) {
 // ready-made wording from a time-off range
 function offMessage(r) {
   const one = r.from === r.to, e = fmt(r.from), e2 = fmt(r.to), a1 = fmtAr(r.from), a2 = fmtAr(r.to);
+  const fe = r.fast ? ' Need it sooner? Fast track is still open (ready within 24 hours).' : '';
+  const fa = r.fast ? ' تحتاجه أسرع؟ التسليم السريع متاح (جاهز خلال ٢٤ ساعة).' : '';
   return {
-    en: one ? `We're off on ${e}. Orders placed now will be delivered after we're back 🤍` : `We're off from ${e} to ${e2}. Orders placed now will be delivered after we're back 🤍`,
-    ar: one ? `نحن في إجازة يوم ${a1}. الطلبات الجديدة سيتم تسليمها بعد عودتنا 🤍` : `نحن في إجازة من ${a1} إلى ${a2}. الطلبات الجديدة سيتم تسليمها بعد عودتنا 🤍`,
+    en: (one ? `We're off on ${e}.` : `We're off from ${e} to ${e2}.`) + ` Orders placed now will be delivered after we're back.${fe} 🤍`,
+    ar: (one ? `نحن في إجازة يوم ${a1}.` : `نحن في إجازة من ${a1} إلى ${a2}.`) + ` الطلبات الجديدة سيتم تسليمها بعد عودتنا.${fa} 🤍`,
   };
 }
+const offFastHint = () => { $('off-fasthint').textContent = $('off-fast').checked
+  ? 'Customers can still order fast track: Template and Custom logo with no limit, Custom design 1 a day.'
+  : 'Fast track is closed on these days. Nothing new comes in while you are away.'; };
 const annFor = (r) => anns().find((a) => a.from === r.from && a.until === r.to && annStatus(a));
  
 // small confirm pop-up
@@ -1526,7 +1533,7 @@ function renderAvail() {
   $('offList').innerHTML = list.length ? list.map((r, i) => {
     const up = r.to >= D.today, an = annFor(r), cl = up ? clash(r) : [];
     return `<div class="offrow ${up ? '' : 'past'} ${flashKey === 'o:' + r.from + r.to ? 'flash' : ''}"><div class="t"><b>${esc(rangeText(r))}</b>
-      <small>${esc(r.note || (!up ? 'Past' : r.from <= D.today ? 'Away now' : 'Coming up'))}</small>
+      <small>${esc(r.note || (!up ? 'Past' : r.from <= D.today ? 'Away now' : 'Coming up'))}${up ? ' · ' + (r.fast ? '⚡ Fast track open' : 'Fast track closed') : ''}</small>
 </div>
       <div class="acts"><button class="rb" type="button" data-oe="${i}" aria-label="Edit">${PEN}</button><button class="rb" type="button" data-od="${i}" aria-label="Delete">${BIN}</button></div>
       ${up && an ? `<div class="mk"><span class="ok">${BELLS} Announcement ${annStatus(an) === 'live' ? 'live' : 'scheduled'} on the order page</span></div>` : ''}
@@ -1543,6 +1550,7 @@ const BELLS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" strok
 function resetOffForm() {
   offEdit = -1;
   if ($('off-ann')) { $('off-ann').checked = false; offAnnToggle(null); }
+  if ($('off-fast')) { $('off-fast').checked = false; }
   ['off-from', 'off-to', 'off-note'].forEach((id) => { $(id).value = ''; }); $('off-err').style.display = 'none';
   if ($('off-move')) { $('off-move').checked = false; offMovePlan = []; $('off-movewrap').style.display = 'none'; }
 }
@@ -1601,7 +1609,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fsMode &
 // the new or changed item glows briefly in the list
 function flashItem(k) { flashKey = k; setTimeout(() => { if (flashKey === k) flashKey = ''; }, 1900); }
 function showFlash(listId) { const el = $(listId).querySelector('.flash'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-$('offNew').onclick = () => { resetOffForm(); openFS('off', 'New time off'); };
+$('offNew').onclick = () => { resetOffForm(); openFS('off', 'New time off'); $('off-fast').checked = true; offFastHint(); $('off-ann').checked = true; offAnnToggle(null); };
  
 // ----- WhatsApp messages from the app: payment link at pick-up, previews and final files with the image
 let msgCtx = null, msgFiles = [], msgEdited = false;
@@ -1766,6 +1774,7 @@ $('offList').addEventListener('click', (e) => {
     const i = Number(ed.dataset.oe), r = list[i]; offEdit = i;
     $('off-from').value = r.from; $('off-to').value = r.to; $('off-note').value = r.note || '';
     openFS('off', 'Edit time off');
+    $('off-fast').checked = !!r.fast; offFastHint();
     offMoveRefresh();
     const an = annFor(r);
     $('off-ann').checked = !!an; offAnnToggle(an);
@@ -1815,23 +1824,34 @@ function offAnnToggle(existing) {
   $('off-add').textContent = offEdit >= 0 ? (on ? 'Save changes & publish' : 'Save changes') : (on ? 'Add time off & publish' : 'Add time off');
   if (!on) { if ($('annForm').parentNode && $('annForm').parentNode.id === 'slot-off') closeAnnForm(); offAnnId = ''; return; }
   const f = $('off-from').value, t = $('off-to').value || f;
-  const base = existing || Object.assign({ id: '', from: f && f < D.today ? D.today : f, until: t }, f ? offMessage({ from: f, to: t }) : { en: '', ar: '' });
+  const base = existing || Object.assign({ id: '', from: f && f < D.today ? D.today : f, until: t }, f ? offMessage({ from: f, to: t, fast: $('off-fast').checked }) : { en: '', ar: '' });
   openAnnForm('slot-off', base, false, true);
   offAnnId = existing ? existing.id : ''; offAuto = existing ? { en: '', ar: '' } : { en: base.en, ar: base.ar };
 }
 function offAnnAuto() {
   if (!$('off-ann').checked) return;
   const f = $('off-from').value, t = $('off-to').value || f; if (!f) return;
-  const m = offMessage({ from: f, to: t });
+  const m = offMessage({ from: f, to: t, fast: $('off-fast').checked });
   if ($('an-en').value === offAuto.en) $('an-en').value = m.en;   // only if she hasn't changed the wording
   if ($('an-ar').value === offAuto.ar) $('an-ar').value = m.ar;
   offAuto = m; $('an-from').value = f < D.today ? D.today : f; $('an-until').value = t;
 }
 $('off-ann').onchange = () => offAnnToggle(null);
+$('off-fast').onchange = () => {
+  offFastHint();
+  if (!$('off-ann').checked) return;
+  // an existing announcement: swap the fast-track line in or out, keeping her own wording
+  const fe = ' Need it sooner? Fast track is still open (ready within 24 hours).', fa = ' تحتاجه أسرع؟ التسليم السريع متاح (جاهز خلال ٢٤ ساعة).';
+  const on = $('off-fast').checked, swap = (id, line) => { const v = $(id).value;
+    if (on && v.indexOf(line) < 0) $(id).value = v.replace(/\s*🤍\s*$/, '') + line + (/🤍\s*$/.test(v) ? ' 🤍' : '');
+    if (!on) $(id).value = v.replace(line, ''); };
+  if (offAuto.en && $('an-en').value === offAuto.en) { offAnnAuto(); return; }
+  swap('an-en', fe); swap('an-ar', fa);
+};
 $('off-add').onclick = () => {
   const f = $('off-from').value, t = $('off-to').value || f, err = $('off-err');
   if (!f) { err.textContent = 'Pick the first day you are away.'; err.style.display = 'block'; return; }
-  const r = { from: f <= t ? f : t, to: f <= t ? t : f, note: $('off-note').value.trim(), added: offEdit >= 0 ? (blocked()[offEdit] || {}).added || D.today : D.today };
+  const r = { from: f <= t ? f : t, to: f <= t ? t : f, note: $('off-note').value.trim(), added: offEdit >= 0 ? (blocked()[offEdit] || {}).added || D.today : D.today, fast: $('off-fast').checked };
   const list = blocked().slice();
   const moves = $('off-move').checked ? offMovePlan.map((m) => ({ no: m.o.no, date: m.to, edits: isEdits(m.o) })) : [];
   if (offEdit >= 0) list[offEdit] = r; else list.push(r);
