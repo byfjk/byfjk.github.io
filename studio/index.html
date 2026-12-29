@@ -394,6 +394,13 @@
   .toast .ic{ flex:none; width:20px; height:20px; border-radius:50%; background:#2F7D5B; color:#fff; display:flex; align-items:center; justify-content:center; }
   .toast.err .ic{ background:var(--red); }
   @media (prefers-reduced-motion:reduce){ *{ animation:none!important; transition:none!important; } }
+  /* iPad landscape and laptops: the sheets float as a card with a gap all round */
+  @media (min-width: 900px) {
+    .sheet, .fsheet{ bottom:24px; max-width:720px; border-radius:22px; max-height:calc(100dvh - 72px);
+      box-shadow:0 18px 50px rgba(40,34,30,.22); transform:translateY(calc(100% + 40px)); }
+    .sheet{ padding-bottom:24px; } .fsheet{ overflow:hidden; }
+    .sheet.open, .fsheet.open{ transform:none; }
+  }
 </style>
 </head>
 <body>
