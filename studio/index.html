@@ -323,6 +323,11 @@
   .qty button{ width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:var(--cream); font-size:17px; line-height:1; cursor:pointer; color:var(--ink); }
   .qty b{ min-width:14px; text-align:center; font-weight:500; }
   .amt{ position:relative; } .amt .in{ padding-right:48px; } .amt span{ position:absolute; right:16px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:14.5px; pointer-events:none; }
+  .paybox{ display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:9px 10px 9px 12px; border-radius:12px; background:#E9EFF5; border:1px solid #CFDCE8; color:#2C4A66; }
+  .paybox .pbi{ flex:none; width:32px; height:32px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; }
+  .paybox .pbt{ flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .paybox .pbt b{ display:block; font-weight:600; font-size:14px; } .paybox .pbt small{ display:block; font-size:12.5px; color:#56718C; }
+  .paybox .pbb{ flex:none; display:inline-flex; align-items:center; gap:5px; border:1px solid #B9CBDD; background:#fff; color:#2C4A66; border-radius:999px; padding:7px 11px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; min-height:36px; }
+  .paybox .pbb:active{ transform:scale(.97); }
   .lk{ border:none; background:none; padding:0; color:var(--rose-d); font:inherit; text-decoration:underline; cursor:pointer; }
   .exbox{ margin-top:18px; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--cream); }
   .switch{ display:flex; align-items:center; gap:12px; font-size:15px; font-weight:500; cursor:pointer; }
@@ -725,7 +730,7 @@ const SAMPLE = (() => {
   let orders = [
     mk(1001, 'Noura A.', 'Template', 'Delivered', past(6), { firstSent: past(7), payment: 'Paid', revisions: 1 }),
     mk(1002, 'Fatma K.', 'Custom design', 'Delivered', past(4), { firstSent: past(3), payment: 'Deposit' }),
-    mk(1003, 'Sara & Ahmad', 'Template', 'In progress', past(1)),
+    mk(1003, 'Sara & Ahmad', 'Template', 'In progress', past(1), { payment: 'Link sent', payLink: 'https://sandbox.hesabe.com/payment?data=SAMPLE1003' }),
     mk(1004, 'Maryam H.', 'Template', 'Confirmed', today),
     mk(1005, 'Dana Q.', 'Custom design', 'In progress', wd[2], { notes: 'Ordered on the website (Arabic)', payment: 'Paid' }),
     mk(1006, 'Latifa M.', 'Template', 'Revision', past(2), { revDue: today, revisions: 1, firstSent: past(2) }),
@@ -767,6 +772,7 @@ const SAMPLE = (() => {
       if (r.action === 'revision') { o.status = 'Revision'; o.revisions++; o.revDue = wd[1]; }
       if (r.action === 'told') o.told = 'Yes';
       if (r.action === 'startpay') { o.status = 'In progress'; if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = r.value; }
+      if (r.action === 'paylink') { if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = r.value; }
       if (r.action === 'paid') o.payment = 'Paid'; if (r.action === 'deposit') o.payment = 'Deposit'; if (r.action === 'unpaid') o.payment = 'Not paid';
       if (r.action === 'date') o.due = r.value; if (r.action === 'note') o.notes = r.value;
       return data();
@@ -1301,12 +1307,17 @@ function openSheet(no) {
         : `<div><span>Estimated delivery date</span><b>${o.due ? esc(fmt(o.due, 'long')) : 'Not set'}</b></div>`}
     </div>
     ${OPEN.includes(o.status) ? `<div class="sub" id="dayLoad" style="margin:-6px 0 10px;font-size:13.5px"></div>` : ''}
+    ${o.payment !== 'Paid' && (o.payment === 'Link sent' || o.payLink) && PICKED.concat(['Delivered']).includes(o.status) ? `<div class="paybox">
+      <span class="pbi" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg></span>
+      <span class="pbt"><b>Payment link</b><small>${o.payLink ? 'Not paid yet' : 'Link not saved'}</small></span>
+      <button type="button" class="pbb" data-act="resendpay" data-no="${esc(o.no)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>${o.payLink ? 'Resend' : 'Make & send'}</button>
+      ${o.payLink ? `<button type="button" class="pbb" data-act="copylink" data-no="${esc(o.no)}" aria-label="Copy payment link"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copy</button>` : ''}</div>` : ''}
     ${primary ? (step.action === 'reply' ? primary : primary.replace('class="act', 'class="act big-act')) : ''}
     ${chat ? `<a class="act soft big-act" href="${esc(chat)}" target="_blank" rel="noopener">Message customer</a>` : ''}
     ${chat ? `<div class="lrow"><span>WhatsApp messages in</span>${langSeg(o, 'cardLang')}</div>` : ''}
     <label class="l">Payment</label>
     <div class="seg">${[['unpaid', 'Not paid'], ['paid', 'Paid']].map(([a, l]) => `<button type="button" data-act="${a}" data-no="${esc(o.no)}" class="${(o.payment === 'Paid' ? 'Paid' : 'Not paid') === l ? 'sel' : ''}">${l}</button>`).join('')}</div>
-    ${o.payment === 'Link sent' ? `<div class="sub" style="margin:6px 0 0;font-size:13.5px">Payment link sent${o.payLink ? `: <a href="${esc(o.payLink)}" target="_blank" rel="noopener">open link</a>` : ''}</div>` : ''}
+ 
     <label class="l">Order details</label>
     <div class="details">${linkify(o.details) || '<span style="color:var(--muted)">No details</span>'}</div>
     <details class="more"><summary>More options</summary>
@@ -1364,6 +1375,7 @@ function applyLocal(o, action, value) {
   if (action === 'revision') { o.status = 'Revision'; o.revisions = (Number(o.revisions) || 0) + 1; o.revDue = D.days.find((d) => d > D.today) || D.today; }
   if (action === 'told') o.told = 'Yes';
   if (action === 'startpay') { o.status = 'In progress'; if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = value; }
+  if (action === 'paylink') { if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = value; }
   if (action === 'paid') o.payment = 'Paid';
   if (action === 'unpaid') o.payment = 'Not paid';
   if (action === 'date') o.due = value;
@@ -1375,7 +1387,7 @@ function act(action, no, given) {
   let value = given;
   if (action === 'date') { value = $('s-date').value; if (!value) return toast('Pick a date first', 'err'); }
   if (action === 'note') value = $('s-note').value;
-  const doneMsg = { startpay: 'Picked up · payment link sent', told: 'Order accepted', confirm: 'Moved to backlog', start: 'Picked up', preview: 'Sent to customer', revision: 'Edits added to backlog',
+  const doneMsg = { startpay: 'Picked up · payment link sent', paylink: 'Payment link sent again', told: 'Order accepted', confirm: 'Moved to backlog', start: 'Picked up', preview: 'Sent to customer', revision: 'Edits added to backlog',
                     delivered: 'Delivered · pending payment', cancel: 'Order cancelled', paid: 'Marked as paid', unpaid: 'Marked as not paid', date: 'Delivery date updated', note: 'Notes saved', waiting: 'Moved to missing details' };
   // A status or payment change closes the order; notes and date edits keep it open
   if (action !== 'note' && action !== 'date') closeSheet();
@@ -1393,9 +1405,15 @@ document.addEventListener('click', (e) => {
     e.stopPropagation();
     const o = D && D.orders.find((x) => String(x.no) === String(a.dataset.no));
     const ac = a.dataset.act;
+    if (ac === 'copylink' && o && o.payLink) {
+      e.preventDefault();
+      (navigator.clipboard ? navigator.clipboard.writeText(o.payLink) : Promise.reject()).then(() => toast('Payment link copied'), () => toast('Couldn’t copy: long-press the link instead', 'err'));
+      return;
+    }
     if (o && waNum(o.whatsapp)) {
       if (ac === 'start' && o.status === 'Confirmed' && o.payment !== 'Paid') { e.preventDefault(); closeSheet(); return openMsg('pay', o); }
       if (ac === 'preview') { e.preventDefault(); closeSheet(); return openMsg('share', o, isEdits(o) ? 'edits' : 'preview', 'preview'); }
+      if (ac === 'resendpay') { e.preventDefault(); closeSheet(); return openMsg('pay', o, 'pay', 'paylink'); }
       if (ac === 'delivered') { e.preventDefault(); closeSheet(); return openMsg('share', o, 'final', 'delivered'); }
     }
     act(ac, a.dataset.no); return;   // other links still open WhatsApp
@@ -1626,7 +1644,8 @@ let msgCtx = null, msgFiles = [], msgEdited = false;
 let noShare = false; try { noShare = localStorage.getItem('byfjk_noshare') === '1'; } catch (e) {}
 function openMsg(mode, o, kind, action) {
   msgCtx = { mode, no: o.no, kind: kind || 'pay', action: action || 'startpay' }; msgEdited = false;
-  const titles = { pay: 'Request payment', preview: 'Share preview', edits: 'Send edits', final: 'Send final design' };
+  const titles = { pay: msgCtx.action === 'paylink' ? 'Resend payment link' : 'Request payment', preview: 'Share preview', edits: 'Send edits', final: 'Send final design' };
+  const resend = msgCtx.action === 'paylink';
   const options = msgCtx.kind === 'preview' && o.service === 'Custom design';
   openFS('msg', options ? 'Share design options' : titles[msgCtx.kind]);
   msgFiles = [];
@@ -1638,7 +1657,7 @@ function openMsg(mode, o, kind, action) {
            <div class="amt"><input class="in" id="msg-amt" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" value="${esc(priceOf(o))}"><span>KD</span></div>
            <button type="button" class="act soft big-act" id="msg-make" style="margin-top:10px">Create Hesabe link</button>
            <label class="l" for="msg-link">Payment link</label>
-           <input class="in" id="msg-link" type="url" inputmode="url" autocomplete="off" placeholder="Made by Hesabe for this amount" style="direction:ltr">
+           <input class="in" id="msg-link" type="url" inputmode="url" autocomplete="off" placeholder="Made by Hesabe for this amount" style="direction:ltr" value="${resend ? esc(o.payLink || '') : ''}">
            <p class="hint" id="msg-linkhint" style="margin:6px 0 0">Hesabe makes a link for this order and amount. When the customer pays, the order is marked paid by itself.</p>`
         : `<label class="l" for="msg-link">Payment link</label>
            <input class="in" id="msg-link" type="url" inputmode="url" autocomplete="off" placeholder="Paste the link from Hesabe" style="direction:ltr" value="${esc(savedPayLink())}">
@@ -1667,7 +1686,10 @@ function openMsg(mode, o, kind, action) {
         $('msg-link').value = ''; if (!msgEdited) fillMsg();
         $('msg-make').style.display = ''; $('msg-make').textContent = 'Create Hesabe link';
       });
-      if (Number(priceOf(o)) > 0) makePayLink();       // the price is known: make the link straight away
+      if (resend && o.payLink) {                         // the link she already sent: no new one unless she asks
+        $('msg-make').textContent = 'Make a new link instead';
+        $('msg-linkhint').textContent = 'This is the link you made before. Make a new one only if the amount changed or the customer says it doesn’t open.';
+      } else if (Number(priceOf(o)) > 0) makePayLink(); // the price is known: make the link straight away
     }
   }
   else if (!viaGoogle) {
@@ -1676,6 +1698,7 @@ function openMsg(mode, o, kind, action) {
   }
   $('msg-send').textContent = mode === 'share' && viaGoogle ? 'Continue · add the image' : 'Send on WhatsApp';
   $('msg-alt').textContent = mode === 'pay' ? 'Pick up without sending a message' : 'Already sent · just mark it';
+  $('msg-alt').style.display = msgCtx.action === 'paylink' ? 'none' : '';
 }
 function msgOrder() { return D.orders.find((x) => String(x.no) === String(msgCtx.no)); }
 let making = false;
@@ -1740,7 +1763,7 @@ $('msg-send').onclick = () => {
     if (!/^https?:\/\/\S+$/i.test(link)) { err.textContent = D.hesabe ? 'Create the Hesabe link first, or paste one.' : 'Paste the payment link first (it starts with https://).'; err.style.display = 'block'; return; }
     if (!D.hesabe) { try { localStorage.setItem('byfjk_paylink', link); } catch (e) {} }   // a fixed link is kept for next time
     window.open('https://wa.me/' + waNum(o.whatsapp) + '?text=' + encodeURIComponent(text), '_blank');
-    closeFS(); act('startpay', no, link);
+    closeFS(); act(action === 'paylink' ? 'paylink' : 'startpay', no, link);
     return;
   }
   if (viaGoogle) {     // inside Google's frame the share menu is blocked: her send page does the sharing
