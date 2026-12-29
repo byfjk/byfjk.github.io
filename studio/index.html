@@ -161,6 +161,9 @@
   .dchip i{ width:5px; height:5px; border-radius:50%; background:transparent; margin-top:2px; }
   .dchip i.on{ background:var(--rose); }
   .dchip.sel{ background:var(--ink); border-color:var(--ink); color:#fff; }
+  .dchip.toff{ border-style:dashed; background:repeating-linear-gradient(135deg,var(--card) 0 6px,#F4EEE7 6px 12px); }
+  .dchip.toff.sel{ background:var(--ink); border-style:solid; }
+  .cal-g button.toff{ text-decoration:line-through; text-decoration-color:rgba(124,111,99,.45); }
   .dchip.sel small{ color:rgba(255,255,255,.75); }
   .dchip.sel i.on{ background:#fff; }
   .calbtn{ flex:none; width:52px; border:1px solid var(--line); background:var(--card); border-radius:14px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); }
@@ -376,6 +379,7 @@
   .due-o{ background:var(--cream); border-radius:10px; padding:8px 10px; cursor:pointer; }
   .due-o b{ display:block; font-weight:500; color:var(--ink); font-size:14px; } .due-o small{ font-size:12.5px; }
   .due-list p{ margin:2px 0 0; font-size:12.5px; }
+  #off-moves{ margin-top:10px; } #off-moves .due-o{ background:var(--card); border:1px solid var(--line); cursor:default; }
   .cancel-btn{ width:100%; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:18px; padding:12px; border-radius:999px; border:1.5px solid #E9C9C2; background:transparent; color:var(--red); font-size:15px; font-weight:500; cursor:pointer; }
   .danger{ background:none; border:none; color:var(--red); padding:14px 0 0; cursor:pointer; font-size:14.5px; }
   .toast{ position:fixed; left:50%; top:calc(12px + env(safe-area-inset-top)); transform:translate(-50%,-140%); opacity:0; transition:transform .25s ease, opacity .25s ease;
@@ -523,6 +527,11 @@
         </div>
         <label class="l" for="off-note">Note <span style="color:var(--muted);font-weight:400">optional, just for you</span></label>
         <input class="in" id="off-note" placeholder="e.g. Travel, Eid holiday">
+        <div id="off-movewrap" style="display:none">
+          <label class="switch" style="margin-top:16px"><input type="checkbox" id="off-move"><span></span><b id="off-movetitle">Move the orders due in these days</b></label>
+          <p class="hint" style="margin:6px 0 0">Optional. Each one goes to the first free working day after the time off.</p>
+          <div class="due-list" id="off-moves" style="display:none"></div>
+        </div>
         <label class="switch" id="off-annwrap" style="margin-top:16px"><input type="checkbox" id="off-ann"><span></span><b>Also post an announcement</b></label>
         <div id="slot-off"></div>
     </div>
@@ -736,7 +745,8 @@ const SAMPLE = (() => {
   return {
     checkPasscode: () => true,
     ping: () => 1,
-    saveTimeOff: (r) => { sampleOff = r.ranges; return data(); },
+    saveTimeOff: (r) => { sampleOff = r.ranges.map((x) => Object.assign({ added: today }, x)); return data(); },
+    moveOrders: (r) => { r.moves.forEach((m) => { const o = orders.find((x) => x.no === m.no); if (o) { if (m.edits) o.revDue = m.date; else o.due = m.date; } }); return data(); },
     saveAnnouncements: (r) => { sampleAnn = r.list; return data(); },
     getStudioData: data,
     createPayLink: (r) => ({ url: 'https://sandbox.hesabe.com/payment?data=SAMPLE' + String(r.no).slice(-4) + Math.round(r.amount * 1000), amount: r.amount }),
@@ -910,8 +920,10 @@ function plan() {
     byDay[t].push({ o: j.o, take: j.total, total: j.total, due: j.due }); free[t] -= j.total;
   });
   jobs.filter((j) => !fastOpen(j.o)).forEach((j) => {
-    // first day with room for the whole order (a job bigger than a whole day gets an empty day to itself)
-    const d = days.find((x) => free[x] + 1e-6 >= j.total || (free[x] === D.perDay && j.total > D.perDay));
+    // first day with room for the whole order (a job bigger than a whole day gets an empty day to itself).
+    // Time-off days only take orders that are due during that time off (already promised); others plan around it.
+    const ok = (x) => canPlanOn(x, j.o);
+    const d = days.find((x) => ok(x) && (free[x] + 1e-6 >= j.total || (free[x] === D.perDay && j.total > D.perDay)));
     if (!d) { unplanned.push(j); return; }
     byDay[d].push({ o: j.o, take: j.total, total: j.total, due: j.due });
     free[d] -= j.total;
@@ -922,14 +934,20 @@ const orders = (n) => n + (n === 1 ? ' order' : ' orders');
 // Dates: the studio sends the next 10 working days; days off are the weekdays missing from them
 function addDays(iso, n) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 const weekday = (iso) => new Date(iso + 'T12:00:00Z').getUTCDay();
-function isWorkday(iso) {
-  if ((D.blocked || []).some((r) => iso >= r.from && iso <= r.to)) return false; // time off
+// A normal working day by her weekly pattern (time off is checked separately)
+function isOpenDay(iso) {
   if (D.pattern) return D.pattern.charAt((weekday(iso) + 6) % 7) !== '1';      // weekly days off (Mon..Sun)
   const on = new Set(D.days.map(weekday)); return on.size ? on.has(weekday(iso)) : true;
 }
+const inTimeOff = (iso) => (D.blocked || []).some((r) => iso >= r.from && iso <= r.to);
+// Work can sit on a time-off day only for orders that were already booked when the time off was added
+const canPlanOn = (iso, o) => { const r = (D.blocked || []).find((x) => iso >= x.from && iso <= x.to); return !r || !r.added || (o.received || '') <= r.added; };
+// Free for new work: a working day that isn't time off
+function isWorkday(iso) { return isOpenDay(iso) && !inTimeOff(iso); }
+// Every working day up to `end`, time off included: orders already booked there stay where they are
 function workdaysUntil(end) {
-  const out = D.days.filter(isWorkday); let d = D.days.length ? addDays(D.days[D.days.length - 1], 1) : D.today;
-  while (d <= end && out.length < 400) { if (isWorkday(d)) out.push(d); d = addDays(d, 1); }
+  const out = []; let d = D.today;
+  while (d <= end && out.length < 400) { if (isOpenDay(d)) out.push(d); d = addDays(d, 1); }
   return out;
 }
 let viewDay = null; // null = today
@@ -974,7 +992,8 @@ function renderToday() {
   const work = ((workDay && P.byDay[workDay]) || []).filter((p) => !dueNos.includes(p.o.no) && p.o.told !== 'No').map((p) => p.o).filter(ofType).sort(fastFirst);
   const wwhen = workDay === t ? 'today' : 'on ' + fmt(workDay, 'day');
   $('h-work').innerHTML = 'Work on ' + esc(isToday && !working && workDay ? fmt(workDay, 'long') : workDay === t ? 'today' : short) + (work.length ? ' <b class="count">· ' + work.length + '</b>' : '');
-  $('hint-work').textContent = !working && !isToday ? 'Day off. Nothing is planned for this day.'
+  $('hint-work').textContent = inTimeOff(day) ? 'Time off: nothing new is added. What was already planned stays as it was, unless you move it.'
+    : !working && !isToday ? 'Day off. Nothing is planned for this day.'
     : isToday ? 'Planned for today so every order is ready on its due date.'
     : 'The plan as it stands now. It shifts as orders come in or move.';
   $('l-work').innerHTML = work.length ? work.map((o) => taskRow(o)).join('') : `<div class="empty">No other${tn} orders planned ${esc(wwhen)}.</div>`;
@@ -1487,6 +1506,14 @@ function saveList(fn, key, value, msg, after) {
     .catch(() => { pending--; D[key] = before; render(); after(); toast("Couldn't save, please try again", 'err'); })
     .then(() => { if (!pending) $('refresh').classList.remove('spin'); });
 }
+// moves orders to new dates (shown straight away, saved in the background)
+function moveNow(moves) {
+  moves.forEach((m) => { const o = D.orders.find((x) => x.no === m.no); if (!o) return; if (m.edits) o.revDue = m.date; else o.due = m.date; });
+  render(); pending++; $('refresh').classList.add('spin');
+  call('moveOrders', { pass, moves }).then((d) => { pending--; if (!pending) { D = d; keepData(); render(); } toast((moves.length === 1 ? '1 order' : moves.length + ' orders') + ' moved after the time off'); })
+    .catch((e) => { pending--; toast("Couldn't move: " + ((e && e.message) || 'try again'), 'err'); load(); })
+    .then(() => { if (!pending) $('refresh').classList.remove('spin'); });
+}
 const saveOff = (list, msg) => saveList('saveTimeOff', 'blocked', list, msg, renderAvail);
 const saveAnns = (list, msg) => saveList('saveAnnouncements', 'announcements', list, msg, () => { renderAvail(); renderAnnList(); });
  
@@ -1517,6 +1544,7 @@ function resetOffForm() {
   offEdit = -1;
   if ($('off-ann')) { $('off-ann').checked = false; offAnnToggle(null); }
   ['off-from', 'off-to', 'off-note'].forEach((id) => { $(id).value = ''; }); $('off-err').style.display = 'none';
+  if ($('off-move')) { $('off-move').checked = false; offMovePlan = []; $('off-movewrap').style.display = 'none'; }
 }
  
 // ----- bottom sheet for the time-off and announcement forms
@@ -1738,6 +1766,7 @@ $('offList').addEventListener('click', (e) => {
     const i = Number(ed.dataset.oe), r = list[i]; offEdit = i;
     $('off-from').value = r.from; $('off-to').value = r.to; $('off-note').value = r.note || '';
     openFS('off', 'Edit time off');
+    offMoveRefresh();
     const an = annFor(r);
     $('off-ann').checked = !!an; offAnnToggle(an);
   }
@@ -1750,8 +1779,35 @@ $('offList').addEventListener('click', (e) => {
     });
   }
 });
-$('off-from').onchange = () => { if (!$('off-to').value || $('off-to').value < $('off-from').value) $('off-to').value = $('off-from').value; offAnnAuto(); };
-$('off-to').onchange = () => offAnnAuto();
+$('off-from').onchange = () => { if (!$('off-to').value || $('off-to').value < $('off-from').value) $('off-to').value = $('off-from').value; offAnnAuto(); offMoveRefresh(); };
+$('off-to').onchange = () => { offAnnAuto(); offMoveRefresh(); };
+// ----- optional: move the orders due during the time off to the first free working days after it
+let offMovePlan = [];
+function planMoves(from, to) {
+  const clash = D.orders.filter((o) => isWork(o) && dueOf(o) && dueOf(o) >= from && dueOf(o) <= to).sort((a, b) => (dueOf(a) < dueOf(b) ? -1 : 1));
+  const extra = {}, out = [];
+  clash.forEach((o) => {
+    const need = isEdits(o) ? pts('Revision round') : pts(o.service);
+    let d = addDays(to, 1);
+    for (let i = 0; i < 120; i++, d = addDays(d, 1)) {
+      if (!isOpenDay(d) || inTimeOff(d)) continue;
+      if (booked(d) + (extra[d] || 0) + need <= D.perDay + 1e-6) break;
+    }
+    extra[d] = (extra[d] || 0) + need;
+    out.push({ o, from: dueOf(o), to: d });
+  });
+  return out;
+}
+function offMoveRefresh() {
+  const f = $('off-from').value, t = $('off-to').value || f;
+  offMovePlan = f ? planMoves(f <= t ? f : t, f <= t ? t : f) : [];
+  $('off-movewrap').style.display = offMovePlan.length ? '' : 'none';
+  if (!offMovePlan.length) { $('off-move').checked = false; }
+  $('off-movetitle').textContent = 'Move the ' + (offMovePlan.length === 1 ? 'order' : offMovePlan.length + ' orders') + ' due in these days';
+  $('off-moves').style.display = $('off-move').checked && offMovePlan.length ? '' : 'none';
+  $('off-moves').innerHTML = offMovePlan.map((m) => `<div class="due-o"><b>${esc(m.o.name)}</b><small>${esc(ID(m.o.no))} · ${esc(fmt(m.from))} → <b style="display:inline;color:var(--green)">${esc(fmt(m.to))}</b></small></div>`).join('');
+}
+$('off-move').onchange = offMoveRefresh;
 // "Also post an announcement": the form opens inside the time-off card, filled from the dates
 let offAnnId = '', offAuto = { en: '', ar: '' };
 function offAnnToggle(existing) {
@@ -1775,11 +1831,12 @@ $('off-ann').onchange = () => offAnnToggle(null);
 $('off-add').onclick = () => {
   const f = $('off-from').value, t = $('off-to').value || f, err = $('off-err');
   if (!f) { err.textContent = 'Pick the first day you are away.'; err.style.display = 'block'; return; }
-  const r = { from: f <= t ? f : t, to: f <= t ? t : f, note: $('off-note').value.trim() };
+  const r = { from: f <= t ? f : t, to: f <= t ? t : f, note: $('off-note').value.trim(), added: offEdit >= 0 ? (blocked()[offEdit] || {}).added || D.today : D.today };
   const list = blocked().slice();
+  const moves = $('off-move').checked ? offMovePlan.map((m) => ({ no: m.o.no, date: m.to, edits: isEdits(m.o) })) : [];
   if (offEdit >= 0) list[offEdit] = r; else list.push(r);
   const editing = offEdit >= 0;
-  const doOff = () => { closeFS(); flashItem('o:' + r.from + r.to); saveOff(list.sort((a, b) => (a.from < b.from ? -1 : 1)), (editing ? 'Time off updated · ' : 'Time off added · ') + rangeText(r)); };
+  const doOff = () => { closeFS(); flashItem('o:' + r.from + r.to); if (moves.length) moveNow(moves); saveOff(list.sort((a, b) => (a.from < b.from ? -1 : 1)), (editing ? 'Time off updated · ' : 'Time off added · ') + rangeText(r)); };
   if (!$('off-ann').checked) return doOff();
   const a = { id: offAnnId || 'a' + Date.now(), en: $('an-en').value.trim(), ar: $('an-ar').value.trim(), from: $('an-from').value || D.today, until: $('an-until').value };
   if (!a.en && !a.ar) { err.textContent = 'Write the announcement, or switch it off.'; err.style.display = 'block'; return; }
@@ -1942,12 +1999,13 @@ $('lockBtn').onclick = () => { savePass(''); D = null; closeSheet(); showLock();
 let calMonth = null; // 'yyyy-mm' shown in the calendar
 const hasWork = (d, P) => D.orders.some((o) => isWork(o) && o.told !== 'No' && dueOf(o) === d) || ((P.byDay[d] || []).some((p) => p.o.told !== 'No'));
 function renderStrip(day, P) {
-  const list = workdaysUntil(addDays(D.today, 40)).filter((d) => d >= D.today).slice(0, 14);
+  // time-off days stay in the strip while orders are planned or due on them
+  const list = workdaysUntil(addDays(D.today, 60)).filter((d) => d >= D.today && (!inTimeOff(d) || hasWork(d, P))).slice(0, 14);
   if (!list.includes(D.today)) list.unshift(D.today);
   if (!list.includes(day)) list.push(day);
   const wd = (d) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
-  $('dayStrip').innerHTML = list.map((d) => `<button class="dchip ${d === day ? 'sel' : ''}" data-day="${d}" type="button">
-      <small>${d === D.today ? 'Today' : wd(d)}</small><b>${Number(d.slice(8))}</b><i class="${hasWork(d, P) ? 'on' : ''}"></i></button>`).join('');
+  $('dayStrip').innerHTML = list.map((d) => `<button class="dchip ${d === day ? 'sel' : ''} ${inTimeOff(d) ? 'toff' : ''}" data-day="${d}" type="button">
+      <small>${d === D.today ? 'Today' : inTimeOff(d) ? 'Off' : wd(d)}</small><b>${Number(d.slice(8))}</b><i class="${hasWork(d, P) ? 'on' : ''}"></i></button>`).join('');
   const sel = $('dayStrip').querySelector('.sel');
   if (sel) $('dayStrip').scrollLeft = Math.max(0, sel.offsetLeft - $('dayStrip').offsetLeft - 60);
   if ($('cal').classList.contains('open')) renderCal(day, P);
@@ -1963,8 +2021,8 @@ function renderCal(day, P) {
   for (let i = 0; i < startW; i++) cells.push('<i></i>');
   for (let k = 1; k <= n; k++) {
     const d = m + '-' + String(k).padStart(2, '0');
-    const off = d < D.today || !isWorkday(d);
-    cells.push(`<button type="button" data-day="${d}" ${off && d !== D.today ? 'disabled' : ''} class="${d === day ? 'sel' : ''} ${d === D.today ? 'today' : ''} ${!off && hasWork(d, P) ? 'dot' : ''}">${k}</button>`);
+    const toff = inTimeOff(d), off = d < D.today || !isOpenDay(d) || (toff && !hasWork(d, P));
+    cells.push(`<button type="button" data-day="${d}" ${off && d !== D.today ? 'disabled' : ''} class="${d === day ? 'sel' : ''} ${d === D.today ? 'today' : ''} ${toff ? 'toff' : ''} ${!off && hasWork(d, P) ? 'dot' : ''}">${k}</button>`);
   }
   $('cal').innerHTML = `<div class="cal-h">
       <button type="button" data-cal="-1" ${m <= D.today.slice(0, 7) ? 'disabled' : ''} aria-label="Previous month"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
