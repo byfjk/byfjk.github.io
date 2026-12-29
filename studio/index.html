@@ -193,7 +193,7 @@
  
   .sheet{ overscroll-behavior:contain; }
   .shade{ position:fixed; inset:0; background:rgba(58,52,48,.35); display:none; z-index:20; }
-  .sheet{ position:fixed; left:0; right:0; bottom:0; max-height:92vh; overflow:auto; background:var(--cream); border-radius:22px 22px 0 0; z-index:21;
+  .sheet{ position:fixed; left:0; right:0; bottom:0; max-height:88vh; max-height:calc(100dvh - 56px - env(safe-area-inset-top)); overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; background:var(--cream); border-radius:22px 22px 0 0; z-index:21;
           padding:10px 18px calc(24px + env(safe-area-inset-bottom)); transform:translateY(105%); transition:transform .28s ease; max-width:780px; margin:0 auto; }
   .sheet.open{ transform:none; } .shade.open{ display:block; }
   .grab{ width:42px; height:5px; border-radius:5px; background:var(--line); margin:4px auto 12px; }
@@ -238,7 +238,7 @@
   /* forms open in a bottom sheet over the list */
   .fshade{ position:fixed; inset:0; background:rgba(58,52,48,.38); opacity:0; pointer-events:none; transition:opacity .25s; z-index:40; }
   .fshade.open{ opacity:1; pointer-events:auto; }
-  .fsheet{ position:fixed; left:0; right:0; bottom:0; margin:0 auto; max-width:780px; max-height:92vh; display:flex; flex-direction:column;
+  .fsheet{ position:fixed; left:0; right:0; bottom:0; margin:0 auto; max-width:780px; max-height:88vh; max-height:calc(100dvh - 56px - env(safe-area-inset-top)); display:flex; flex-direction:column;
            background:var(--cream); border-radius:22px 22px 0 0; z-index:41; transform:translateY(105%); transition:transform .3s cubic-bezier(.2,.8,.2,1);
            box-shadow:0 -12px 34px rgba(40,34,30,.14); }
   .fsheet.open{ transform:none; }
