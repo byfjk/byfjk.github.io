@@ -362,6 +362,20 @@
   .lseg button{ border:none; background:none; border-radius:8px; padding:6px 12px; font-size:13.5px; color:var(--rose-d); cursor:pointer; min-height:32px; }
   .lseg button.on{ background:var(--card); color:var(--ink); font-weight:500; box-shadow:0 1px 2px rgba(58,52,48,.08); }
   #msg-text[dir=rtl]{ text-align:right; }
+  .due-in{ flex-basis:100%; margin-top:10px; font-size:13.5px; color:var(--muted); }
+  .due-in summary{ list-style:none; display:flex; align-items:center; gap:8px; cursor:pointer; padding:9px 12px; border-radius:12px;
+    background:linear-gradient(135deg,#F8EEDF,#F3E6D3); border:1px solid #EBD8BC; color:#7A5524; font-weight:500; }
+  .due-in summary::-webkit-details-marker{ display:none; }
+  .due-in .cnt{ min-width:22px; height:22px; border-radius:999px; background:#C98A3E; color:#fff; font-size:12.5px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; padding:0 6px; flex:none;
+    box-shadow:0 0 0 3px rgba(201,138,62,.18); animation:duepulse 2.4s ease-in-out infinite; }
+  @keyframes duepulse{ 0%,100%{ box-shadow:0 0 0 3px rgba(201,138,62,.18); } 50%{ box-shadow:0 0 0 6px rgba(201,138,62,.06); } }
+  .due-in .chev{ flex:none; transition:transform .2s; } .due-in[open] .chev{ transform:rotate(180deg); }
+  .due-in .sh, .due-in .hd{ margin-left:auto; color:#9A6A2E; font-weight:500; font-size:13px; }
+  .due-in .hd{ display:none; } .due-in[open] .hd{ display:inline; } .due-in[open] .sh{ display:none; }
+  .due-list{ margin-top:8px; display:flex; flex-direction:column; gap:6px; }
+  .due-o{ background:var(--cream); border-radius:10px; padding:8px 10px; cursor:pointer; }
+  .due-o b{ display:block; font-weight:500; color:var(--ink); font-size:14px; } .due-o small{ font-size:12.5px; }
+  .due-list p{ margin:2px 0 0; font-size:12.5px; }
   .cancel-btn{ width:100%; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:18px; padding:12px; border-radius:999px; border:1.5px solid #E9C9C2; background:transparent; color:var(--red); font-size:15px; font-weight:500; cursor:pointer; }
   .danger{ background:none; border:none; color:var(--red); padding:14px 0 0; cursor:pointer; font-size:14.5px; }
   .toast{ position:fixed; left:50%; top:calc(12px + env(safe-area-inset-top)); transform:translate(-50%,-140%); opacity:0; transition:transform .25s ease, opacity .25s ease;
@@ -1486,9 +1500,14 @@ function renderAvail() {
     const up = r.to >= D.today, an = annFor(r), cl = up ? clash(r) : [];
     return `<div class="offrow ${up ? '' : 'past'} ${flashKey === 'o:' + r.from + r.to ? 'flash' : ''}"><div class="t"><b>${esc(rangeText(r))}</b>
       <small>${esc(r.note || (!up ? 'Past' : r.from <= D.today ? 'Away now' : 'Coming up'))}</small>
-      ${cl.length ? `<small style="display:block;color:var(--red)">⚠️ ${cl.length} booked ${cl.length === 1 ? 'order is' : 'orders are'} due in these days: ${esc(cl.map((o) => ID(o.no)).join(', '))}</small>` : ''}</div>
+</div>
       <div class="acts"><button class="rb" type="button" data-oe="${i}" aria-label="Edit">${PEN}</button><button class="rb" type="button" data-od="${i}" aria-label="Delete">${BIN}</button></div>
-      ${up && an ? `<div class="mk"><span class="ok">${BELLS} Announcement ${annStatus(an) === 'live' ? 'live' : 'scheduled'} on the order page</span></div>` : ''}</div>`;
+      ${up && an ? `<div class="mk"><span class="ok">${BELLS} Announcement ${annStatus(an) === 'live' ? 'live' : 'scheduled'} on the order page</span></div>` : ''}
+      ${cl.length ? `<details class="due-in"><summary><span class="cnt">${cl.length}</span>
+          <span>${cl.length === 1 ? 'order is' : 'orders are'} due during this time</span><span class="sh">Show</span><span class="hd">Hide</span>
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <div class="due-list">${cl.sort((a, b) => (dueOf(a) < dueOf(b) ? -1 : 1)).map((o) => `<div class="due-o" data-open="${esc(o.no)}"><b>${esc(o.name)}</b><small>${esc(ID(o.no))} · due ${esc(fmt(dueOf(o)))}</small></div>`).join('')}
+          <p>You can move their dates from each order.</p></div></details>` : ''}</div>`;
   }).join('') : '<div class="empty">No time off yet. Tap <b>+ Add</b> to block days.</div>';
   $('off-from').min = D.today; $('off-to').min = D.today;
   showFlash('offList');
