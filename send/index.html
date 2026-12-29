@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>by.fjk · Send</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F2EEE9">
+<style>
+  :root { --cream:#F2EEE9; --card:#FCFBF9; --ink:#3A3430; --muted:#8C837B; --line:#E2DBD3; --green:#2E7D5B; --rose:#A89A8C; --rose-d:#7C6F63; --red:#B4473A; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--cream); color:var(--ink); font-family:system-ui,-apple-system,sans-serif; -webkit-text-size-adjust:100%; }
+  main { max-width:560px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); }
+  .brand { font-family:Georgia,serif; font-style:italic; font-size:26px; }
+  h1 { font-family:Georgia,serif; font-weight:600; font-size:30px; margin:14px 0 2px; }
+  .sub { color:var(--muted); font-size:15px; margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; }
+  label.l { display:block; font-weight:500; font-size:15px; margin:14px 0 8px; }
+  label.l:first-child { margin-top:0; }
+  .pick { display:flex; gap:10px; flex-wrap:wrap; }
+  .add, .th { width:96px; height:96px; border-radius:14px; }
+  .add { border:1.5px dashed var(--rose); background:#fff; color:var(--rose-d); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:13px; cursor:pointer; }
+  .th { position:relative; overflow:hidden; border:1px solid var(--line); background:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--muted); }
+  .th img { width:100%; height:100%; object-fit:cover; }
+  .th button { position:absolute; top:5px; right:5px; width:24px; height:24px; border-radius:50%; border:none; background:rgba(40,34,30,.65); color:#fff; font-size:15px; line-height:1; }
+  textarea { width:100%; min-height:140px; border:1px solid var(--line); border-radius:14px; padding:12px; font:inherit; font-size:16px; color:var(--ink); background:#fff; resize:vertical; }
+  .go { width:100%; border:none; border-radius:999px; background:var(--green); color:#fff; font-size:17px; font-weight:500; padding:16px; margin-top:16px; cursor:pointer; }
+  .go:disabled { opacity:.5; }
+  .alt { display:block; width:100%; border:none; background:none; color:var(--muted); font-size:15px; padding:14px 0 0; cursor:pointer; }
+  .note { color:var(--muted); font-size:13.5px; margin:10px 0 0; line-height:1.5; }
+  .err { color:var(--red); font-size:14px; margin-top:10px; display:none; }
+  .done { text-align:center; padding:40px 10px; display:none; }
+  .done b { display:block; font-family:Georgia,serif; font-size:26px; margin-bottom:6px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">by.fjk</div>
+  <section id="form">
+    <h1 id="title">Send preview</h1>
+    <p class="sub" id="who"></p>
+    <div class="card">
+      <label class="l">Image</label>
+      <div class="pick" id="pick"></div>
+      <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
+      <label class="l" for="text">Message</label>
+      <textarea id="text"></textarea>
+    </div>
+    <button class="go" id="go" type="button">Share</button>
+    <p class="note" id="how">Your phone’s share menu opens: tap WhatsApp, then the customer. The message is also copied, in case WhatsApp leaves it out.</p>
+    <div class="err" id="err"></div>
+    <button class="alt" id="chat" type="button">Open the chat without the image</button>
+  </section>
+  <section class="done" id="done"><b>Sent 🤍</b><span class="sub">You can close this page and go back to the studio.</span></section>
+</main>
+<script>
+  // Opened from the by.fjk studio with ?to=<number>&text=<message>&who=<name>&no=<order>&kind=<preview|edits|final>
+  var p = new URLSearchParams(location.search), files = [];
+  var to = (p.get('to') || '').replace(/\D/g, ''), kind = p.get('kind') || 'preview';
+  document.getElementById('title').textContent = kind === 'final' ? 'Send final design' : kind === 'edits' ? 'Send edits' : 'Send preview';
+  document.getElementById('who').textContent = [p.get('who'), p.get('no')].filter(Boolean).join(' · ');
+  document.getElementById('text').value = p.get('text') || '';
+  function $(id) { return document.getElementById(id); }
+  function draw() {
+    var h = files.map(function (f, i) {
+      return '<div class="th">' + (f.type.indexOf('image/') === 0 ? '<img alt="" src="' + URL.createObjectURL(f) + '">' : 'PDF') +
+        '<button type="button" data-rm="' + i + '" aria-label="Remove">×</button></div>';
+    }).join('');
+    if (files.length < 6) h += '<button type="button" class="add" id="add"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' + (files.length ? 'Add more' : 'Add image') + '</button>';
+    $('pick').innerHTML = h;
+    Array.prototype.forEach.call($('pick').querySelectorAll('[data-rm]'), function (b) { b.onclick = function () { files.splice(+b.dataset.rm, 1); draw(); }; });
+    if ($('add')) $('add').onclick = function () { $('file').click(); };
+  }
+  $('file').onchange = function (e) { files = files.concat(Array.prototype.slice.call(e.target.files)).slice(0, 6); e.target.value = ''; $('err').style.display = 'none'; draw(); };
+  function openChat() { location.href = 'https://wa.me/' + to + '?text=' + encodeURIComponent($('text').value); }
+  $('chat').onclick = openChat;
+  $('go').onclick = function () {
+    var text = $('text').value, err = $('err');
+    if (!files.length) { err.textContent = 'Add the image first.'; err.style.display = 'block'; return; }
+    var data = { files: files, text: text };
+    if (!navigator.share || !navigator.canShare || !navigator.canShare({ files: files })) {
+      err.textContent = 'This browser can’t share files. Tap “Open the chat without the image” and attach it there.'; err.style.display = 'block'; return;
+    }
+    try { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {}); } catch (e) {}
+    navigator.share(data).then(function () {
+      $('form').style.display = 'none'; $('done').style.display = 'block';
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;
+      err.textContent = 'The share menu didn’t open (' + (e && e.name || 'error') + '). Tap “Open the chat without the image” and attach it there.'; err.style.display = 'block';
+    });
+  };
+  draw();
+</script>
+</body>
+</html>
