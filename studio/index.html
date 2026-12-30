@@ -118,6 +118,7 @@
   .ga-early{ display:inline-block; margin-top:5px; font-size:11.5px; font-weight:600; color:#2F5DA8; background:#E6EEFA; border-radius:999px; padding:2px 9px; white-space:nowrap; }
   .grp{ margin:18px 2px 8px; font-size:12.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
   .grp:first-child{ margin-top:4px; } .grp b{ font-weight:600; color:var(--ink); }
+  .warnbox{ margin-top:10px; padding:10px 12px; border-radius:12px; background:#F8E7E3; color:#8A3A2E; font-size:13.5px; line-height:1.5; }
   .tag2.submit{ background:var(--ink); color:var(--cream); }
   .ga-go{ flex:none; border:none; background:var(--ink); color:var(--cream); border-radius:999px; padding:8px 13px; font:inherit; font-size:13px; font-weight:500; cursor:pointer; text-decoration:none; }
   .ahead{ margin-top:10px; border:1px dashed var(--line); border-radius:16px; padding:2px 12px; background:transparent; }
@@ -542,7 +543,7 @@
       <div class="kpis" id="kpis"></div>
       <h2>How orders are tracking</h2><p class="hint">Open orders, plus anything sent in the last 30 days.</p><div class="card" id="trackCard"></div>
       <h2>Where orders stand</h2><div class="card rows" id="stageRows"></div>
-      <h2>How full the next 10 working days are</h2><div class="card rows" id="loadRows"></div>
+      <h2>Work planned for the coming days</h2><p class="hint" style="margin:-4px 0 10px">Each order is spread over the days before it’s due, up to your daily capacity.</p><div class="card rows" id="loadRows"></div><div id="loadWarn"></div>
       <button class="danger" id="lockBtn" type="button" style="color:var(--muted)">Lock the studio on this device</button>
     </section>
 
@@ -1303,7 +1304,12 @@ function renderDash() {
   const loadDays = workdaysUntil(lastDay).filter((d) => d >= t && (!inTimeOff(d) || hasWork(d, LP)));
   D.days.forEach((d) => { if (!loadDays.includes(d)) loadDays.push(d); });
   closedDaysWithWork(lastDay, LP).forEach((d) => { if (!loadDays.includes(d)) loadDays.push(d); }); loadDays.sort();
-  bars('loadRows', loadDays.map((d) => { const v = booked(d), off = inTimeOff(d) || !isOpenDay(d);
+  // the work the plan puts on each day (not the delivery dates), so a busy delivery day doesn't look overbooked
+  const workOn = (d) => (LP.byDay[d] || []).reduce((n, x) => n + (x.take || 0), 0);
+  // orders that can't fit before their due date: no room at all, or only after it (e.g. because of time off)
+  const un = (LP.unplanned || []).concat(Object.keys(LP.byDay).flatMap((d) => LP.byDay[d].filter((x) => x.due && d > x.due).map((x) => ({ o: x.o, due: x.due })))).filter((j) => !fastOpen(j.o) && j.due >= t);   // already late ones say "Late" elsewhere
+  $('loadWarn').innerHTML = un.length ? `<div class="warnbox">${un.length === 1 ? '1 order doesn’t' : un.length + ' orders don’t'} fit before ${un.length === 1 ? 'its' : 'their'} due date: ${esc(un.slice(0, 4).map((j) => j.o.name + ' (due ' + fmt(j.due, 'day') + ')').join(', '))}${un.length > 4 ? '…' : ''}. Move a date or take fewer new orders.</div>` : '';
+  bars('loadRows', loadDays.map((d) => { const v = workOn(d), off = inTimeOff(d) || !isOpenDay(d);
          return { label: (d === t ? 'Today' : fmt(d, 'day')) + (off ? ' · off' : ''), value: v, over: v > D.perDay, cls: (d === t ? 'today ' : '') + (off ? 'toff' : '') }; }),
        D.perDay, (r) => n1(r.value) + ' / ' + n1(D.perDay));
 }
