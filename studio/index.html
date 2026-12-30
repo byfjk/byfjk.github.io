@@ -116,6 +116,8 @@
   .ga-t{ flex:1; min-width:0; } .ga-t b{ display:block; font-size:14.5px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ga-t small{ display:block; font-size:12.5px; color:var(--muted); }
   .ga-early{ display:inline-block; margin-top:5px; font-size:11.5px; font-weight:600; color:#2F5DA8; background:#E6EEFA; border-radius:999px; padding:2px 9px; white-space:nowrap; }
+  .grp{ margin:18px 2px 8px; font-size:12.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .grp:first-child{ margin-top:4px; } .grp b{ font-weight:600; color:var(--ink); }
   .tag2.submit{ background:var(--ink); color:var(--cream); }
   .ga-go{ flex:none; border:none; background:var(--ink); color:var(--cream); border-radius:999px; padding:8px 13px; font:inherit; font-size:13px; font-weight:500; cursor:pointer; text-decoration:none; }
   .ahead{ margin-top:10px; border:1px dashed var(--line); border-radius:16px; padding:2px 12px; background:transparent; }
@@ -724,10 +726,11 @@ function STAGES(isNew) {
   return {
     'All': () => true,
     'New': isNew,
-    'Backlog': (o) => !isNew(o) && (o.status === 'Confirmed' || o.status === 'Revision'),
-    'In progress': (o) => !isNew(o) && o.status === 'In progress',
     'With customer': (o) => !isNew(o) && (o.status === 'Preview sent' || o.status === 'Waiting for info'),
-    'Pending payment': (o) => o.status === 'Delivered' && o.payment !== 'Paid',
+    'In progress': (o) => !isNew(o) && o.status === 'In progress',
+    'Backlog': (o) => !isNew(o) && (o.status === 'Confirmed' || o.status === 'Revision'),
+    // anything picked up (or delivered) that isn't fully paid yet: link sent, not paid, or partially paid
+    'Pending payment': (o) => o.payment !== 'Paid' && (o.status === 'Delivered' || PICKED.includes(o.status)),
     'Done': (o) => o.status === 'Delivered' && o.payment === 'Paid',
   };
 }
@@ -1248,13 +1251,23 @@ function renderOrders() {
   }).join('');
   const q = $('q').value.trim().toLowerCase();
   let list = D.orders.filter(F[filter]).filter(ofType).filter((o) => !q || (o.name + ' ' + o.whatsapp + ' ' + ID(o.no) + ' ' + o.details).toLowerCase().includes(q));
-  const openFirst = (o) => (OPEN.includes(o.status) ? 0 : 1);
-  list.sort((a, b) => filter === 'Done' || filter === 'Pending payment' ? (b.row - a.row)
-    : filter === 'All' ? (openFirst(a) - openFirst(b) || (openFirst(a) ? b.row - a.row : ((a.due || '9') > (b.due || '9') ? 1 : -1)))
-    : ((a.due || '9') > (b.due || '9') ? 1 : -1));
+  // grouped by stage, in the order she acts on them; inside a group: fast track, then the nearest due date
+  const GROUPS = [
+    ['New', isNew],
+    ['With customer', (o) => o.status === 'Preview sent' || o.status === 'Waiting for info'],
+    ['In progress', (o) => o.status === 'In progress'],
+    ['Backlog', (o) => o.status === 'Confirmed' || o.status === 'Revision'],
+    ['Pending payment', (o) => o.status === 'Delivered' && o.payment !== 'Paid'],
+    ['Done', (o) => o.status === 'Delivered' && o.payment === 'Paid'],
+    ['Cancelled', (o) => o.status === 'Cancelled'],
+  ];
+  const o0 = (o) => o.received || '';
+  const groupOf = (o) => { const i = GROUPS.findIndex(([, f]) => f(o)); return i < 0 ? GROUPS.length : i; };
+  const byDue = (a, b) => (fastOpen(b) ? 1 : 0) - (fastOpen(a) ? 1 : 0) || ((dueOf(a) || '9') > (dueOf(b) || '9') ? 1 : (dueOf(a) || '9') < (dueOf(b) || '9') ? -1 : 0);
+  const newest = (a, b) => ((dueOf(b) || o0(b)) > (dueOf(a) || o0(a)) ? 1 : (dueOf(b) || o0(b)) < (dueOf(a) || o0(a)) ? -1 : b.row - a.row);
+  list.sort((a, b) => groupOf(a) - groupOf(b) || (groupOf(a) >= 5 ? newest(a, b) : byDue(a, b)));
   const late = (o) => isWork(o) && dueOf(o) && dueOf(o) < D.today;
-  $('l-orders').innerHTML = list.length ? list.map((o) => taskRow(o, { status: true, late: late(o) })).join('')
-    : '<div class="empty">No orders here.</div>';
+  $('l-orders').innerHTML = list.length ? list.map((o) => taskRow(o, { status: true, late: late(o) })).join('') : '<div class="empty">No orders here.</div>';
 }
 
 function bars(id, rows, max, fmtv) {
