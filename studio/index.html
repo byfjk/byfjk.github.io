@@ -1069,6 +1069,12 @@ function workdaysUntil(end) {
   while (d <= end && out.length < 400) { if (isOpenDay(d)) out.push(d); d = addDays(d, 1); }
   return out;
 }
+// Weekly days off (e.g. the weekend) that still have an order due or work planned on them
+function closedDaysWithWork(end, P) {
+  const out = []; let d = D.today;
+  while (d <= end && out.length < 400) { if (!isOpenDay(d) && (hasWork(d, P) || booked(d) > 0)) out.push(d); d = addDays(d, 1); }
+  return out;
+}
 let viewDay = null; // null = today
 
 function renderToday() {
@@ -1172,8 +1178,9 @@ function renderDash() {
   // the coming working days, plus time-off days that still have work planned or due on them
   const LP = plan(), lastDay = D.days.length ? D.days[D.days.length - 1] : t;
   const loadDays = workdaysUntil(lastDay).filter((d) => d >= t && (!inTimeOff(d) || booked(d) > 0 || hasWork(d, LP)));
-  D.days.forEach((d) => { if (!loadDays.includes(d)) loadDays.push(d); }); loadDays.sort();
-  bars('loadRows', loadDays.map((d) => { const v = booked(d), off = inTimeOff(d);
+  D.days.forEach((d) => { if (!loadDays.includes(d)) loadDays.push(d); });
+  closedDaysWithWork(lastDay, LP).forEach((d) => { if (!loadDays.includes(d)) loadDays.push(d); }); loadDays.sort();
+  bars('loadRows', loadDays.map((d) => { const v = booked(d), off = inTimeOff(d) || !isOpenDay(d);
          return { label: (d === t ? 'Today' : fmt(d, 'day')) + (off ? ' · off' : ''), value: v, over: v > D.perDay, cls: (d === t ? 'today ' : '') + (off ? 'toff' : '') }; }),
        D.perDay, (r) => n1(r.value) + ' / ' + n1(D.perDay));
 }
@@ -2347,11 +2354,12 @@ let calMonth = null; // 'yyyy-mm' shown in the calendar
 const hasWork = (d, P) => D.orders.some((o) => isWork(o) && o.told !== 'No' && dueOf(o) === d) || ((P.byDay[d] || []).some((p) => p.o.told !== 'No'));
 function renderStrip(day, P) {
   // time-off days stay in the strip while orders are planned or due on them
-  const list = workdaysUntil(addDays(D.today, 60)).filter((d) => d >= D.today && (!inTimeOff(d) || hasWork(d, P))).slice(0, 14);
+  const end = addDays(D.today, 60);
+  const list = workdaysUntil(end).filter((d) => d >= D.today && (!inTimeOff(d) || hasWork(d, P))).concat(closedDaysWithWork(end, P)).sort().slice(0, 14);
   if (!list.includes(D.today)) list.unshift(D.today);
   if (!list.includes(day)) list.push(day);
   const wd = (d) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'));
-  $('dayStrip').innerHTML = list.map((d) => `<button class="dchip ${d === day ? 'sel' : ''} ${inTimeOff(d) ? 'toff' : ''}" data-day="${d}" type="button">
+  $('dayStrip').innerHTML = list.map((d) => `<button class="dchip ${d === day ? 'sel' : ''} ${inTimeOff(d) || !isOpenDay(d) ? 'toff' : ''}" data-day="${d}" type="button">
       <small>${d === D.today ? 'Today' : inTimeOff(d) ? 'Off' : wd(d)}</small><b>${Number(d.slice(8))}</b><i class="${hasWork(d, P) ? 'on' : ''}"></i></button>`).join('');
   const sel = $('dayStrip').querySelector('.sel');
   if (sel) $('dayStrip').scrollLeft = Math.max(0, sel.offsetLeft - $('dayStrip').offsetLeft - 60);
@@ -2368,7 +2376,7 @@ function renderCal(day, P) {
   for (let i = 0; i < startW; i++) cells.push('<i></i>');
   for (let k = 1; k <= n; k++) {
     const d = m + '-' + String(k).padStart(2, '0');
-    const toff = inTimeOff(d), off = d < D.today || !isOpenDay(d) || (toff && !hasWork(d, P));
+    const toff = inTimeOff(d) || (!isOpenDay(d) && hasWork(d, P)), off = d < D.today || (!isOpenDay(d) && !hasWork(d, P)) || (toff && !hasWork(d, P));
     cells.push(`<button type="button" data-day="${d}" ${off && d !== D.today ? 'disabled' : ''} class="${d === day ? 'sel' : ''} ${d === D.today ? 'today' : ''} ${toff ? 'toff' : ''} ${!off && hasWork(d, P) ? 'dot' : ''}">${k}</button>`);
   }
   $('cal').innerHTML = `<div class="cal-h">
