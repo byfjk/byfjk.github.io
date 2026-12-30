@@ -119,6 +119,9 @@
   .grp{ margin:18px 2px 8px; font-size:12.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
   .grp:first-child{ margin-top:4px; } .grp b{ font-weight:600; color:var(--ink); }
   .warnbox{ margin-top:10px; padding:10px 12px; border-radius:12px; background:#F8E7E3; color:#8A3A2E; font-size:13.5px; line-height:1.5; }
+  .posttext{ margin-top:8px; padding:14px; border-radius:14px; background:var(--card); border:1px solid var(--line); white-space:pre-wrap; line-height:1.6; font-size:15px; color:var(--ink); user-select:text; -webkit-user-select:text; }
+  .copybtn{ display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:7px 13px; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; }
+  .copybtn.ok{ background:#E8F1EC; border-color:#BFD8C8; color:#1F5A40; }
   .tag2.submit{ background:var(--ink); color:var(--cream); }
   .ga-go{ flex:none; border:none; background:var(--ink); color:var(--cream); border-radius:999px; padding:8px 13px; font:inherit; font-size:13px; font-weight:500; cursor:pointer; text-decoration:none; }
   .ahead{ margin-top:10px; border:1px dashed var(--line); border-radius:16px; padding:2px 12px; background:transparent; }
@@ -786,7 +789,7 @@ const SAMPLE = (() => {
     return { text: l.length ? '\nAdd-ons: \n' + l.map(([t, k]) => t + ' +' + k + ' KD').join('\n') : '', kd: l.reduce((a, x) => a + x[1], 0) };
   };
   const mk = (n, name, service, status, due, extra) => Object.assign({ row: n - 999, no: sid(n), name, service, status, due, revDue: '', revisions: 0,
-    received: past(1 + (n % 6)), details: 'Template: T05\nOccasion: Wedding\nNames: ' + name + '\nLanguage: Both\nFormat: Post' + sampleAddons(n, service).text + '\nPrice: ' + ({ 'Template': 10, 'Custom design': 25, 'Custom logo': 5 }[service] + sampleAddons(n, service).kd) + ' KD', whatsapp: '+965 5' + String(n).padStart(7, '1'),
+    received: past(1 + (n % 6)), details: 'Template: T05\nOccasion: Wedding\nNames: ' + name + (n % 2 ? '\nPost text: بكل الحب والفرح\nندعوكم لمشاركتنا فرحة زفاف ' + name + '\nيوم الخميس ١٥ يناير' : '\nPost text: With joy in our hearts,\nwe invite you to celebrate the wedding of ' + name + '\nThursday, 15 January') + '\nLanguage: Both\nFormat: Post' + sampleAddons(n, service).text + '\nPrice: ' + ({ 'Template': 10, 'Custom design': 25, 'Custom logo': 5 }[service] + sampleAddons(n, service).kd) + ' KD', whatsapp: '+965 5' + String(n).padStart(7, '1'),
     payment: 'Not paid', firstSent: '', notes: '', told: 'Yes' }, extra || {});
   let orders = [
     mk(1001, 'Noura A.', 'Template', 'Delivered', past(6), { firstSent: past(7), payment: 'Paid', revisions: 1 }),
@@ -1007,6 +1010,32 @@ function toast(msg, kind) {
   requestAnimationFrame(() => t.classList.add('show'));
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), err ? 3500 : 2200);
 }
+
+// The post text on its own (it can run over several lines), so she can copy it in one tap
+const DETAIL_KEYS = /^(Template|Occasion|Names|Post text|Event|Event date|Language|Format|Needed by|Notes|Preferred colours|Add-ons|Price|Photos|Design|Name colour|Colours?)\s*:/i;
+function postTextOf(o) {
+  const rows = String(o.details || '').split('\n'), i = rows.findIndex((l) => /^Post text\s*:/i.test(l));
+  if (i < 0) return '';
+  const out = [rows[i].replace(/^Post text\s*:\s*/i, '')];
+  for (let j = i + 1; j < rows.length && !DETAIL_KEYS.test(rows[j]); j++) out.push(rows[j]);
+  return out.join('\n').trim();
+}
+function withoutPostText(details) {
+  const rows = String(details || '').split('\n'), i = rows.findIndex((l) => /^Post text\s*:/i.test(l));
+  if (i < 0) return details;
+  let j = i + 1; while (j < rows.length && !DETAIL_KEYS.test(rows[j])) j++;
+  rows.splice(i, j - i); return rows.join('\n');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy-post]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const o = D && D.orders.find((x) => String(x.no) === String(b.dataset.copyPost)); if (!o) return;
+  const txt = postTextOf(o);
+  const done = () => { b.classList.add('ok'); b.querySelector('span').textContent = 'Copied'; toast('Post text copied'); setTimeout(() => { b.classList.remove('ok'); b.querySelector('span').textContent = 'Copy'; }, 1800); };
+  const fallback = () => { const t = document.createElement('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (err) { toast('Couldn’t copy: long-press the text instead', 'err'); } t.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+}, true);
 
 // Waiting for the customer: since when, and the last reminder (kept as a line in the notes)
 const REM_RX = /Reminder sent (\d{2})\/(\d{2})\/(\d{4})/g;
@@ -1572,8 +1601,11 @@ function openSheet(no) {
     <label class="l">Payment</label>
     <div class="seg">${[['unpaid', 'Not paid'], ['deposit', 'Partially paid'], ['paid', 'Paid']].map(([a, l]) => `<button type="button" data-act="${a}" data-no="${esc(o.no)}" class="${(o.payment === 'Paid' ? 'Paid' : o.payment === 'Deposit' ? 'Partially paid' : 'Not paid') === l ? 'sel' : ''}">${l}</button>`).join('')}</div>
 
+    ${postTextOf(o) ? `<div class="lrow" style="margin-top:18px"><label class="l" style="margin:0">Post text</label>
+      <button type="button" class="copybtn" data-copy-post="${esc(o.no)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copy</span></button></div>
+    <div class="posttext" dir="auto">${esc(postTextOf(o))}</div>` : ''}
     <label class="l">Order details</label>
-    <div class="details">${linkify(o.details) || '<span style="color:var(--muted)">No details</span>'}</div>
+    <div class="details">${linkify(withoutPostText(o.details)) || '<span style="color:var(--muted)">No details</span>'}</div>
     <details class="more"><summary>More options</summary>
     ${o.status === 'Delivered' ? `<button class="act soft big-act" data-act="revision" data-no="${esc(o.no)}" type="button">Customer wants edits</button>` : ''}
     ${o.status === 'Confirmed' && o.told !== 'No' ? `<button class="act soft big-act" data-act="waiting" data-no="${esc(o.no)}" type="button">Missing details from customer</button>` : ''}
