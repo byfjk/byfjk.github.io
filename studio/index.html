@@ -95,6 +95,35 @@
   .addon.gone{ border-style:dashed; border-color:#E2B8B0; background:#FBF3F1; } .addon.gone b{ text-decoration:line-through; color:var(--muted); }
   .xrefund{ margin-top:10px; padding:10px 12px; border-radius:12px; background:#FBF0DC; border:1px solid #EAD3A8; color:#7A5524; }
   .xrefund b{ display:block; font-weight:600; font-size:14.5px; } .xrefund small{ display:block; font-size:13px; margin-top:2px; line-height:1.45; }
+  .dayDone{ position:relative; overflow:hidden; text-align:center; padding:22px 14px 14px; border-radius:22px; background:#F2F8F4; border:1px solid #D5E7DC; color:#1F5A40; }
+  .ddTick{ width:52px; height:52px; margin:0 auto; border-radius:50%; background:#2E7D5B; color:#fff; display:flex; align-items:center; justify-content:center;
+           box-shadow:0 0 0 7px rgba(46,125,91,.12); animation:pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  .ddTitle{ display:block; font-family:var(--serif); font-size:23px; font-weight:600; margin-top:12px; color:#1F4A36; letter-spacing:-.2px; }
+  .ddSub{ margin:4px 0 0; font-size:13.5px; color:#4C7A63; line-height:1.5; }
+  .ddRest{ margin:10px 0 4px; font-size:13.5px; color:#4C7A63; } .ddRest:empty{ display:none; }
+  .ddNew{ margin-top:10px; border:none; background:none; color:#1F5A40; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  @keyframes pop{ 0%{ transform:scale(.3); opacity:0; } 100%{ transform:scale(1); opacity:1; } }
+  .confetti{ position:absolute; inset:0; pointer-events:none; }
+  .confetti i{ position:absolute; top:-10px; left:calc(4% + var(--i) * 7%); width:6px; height:10px; border-radius:2px; opacity:0;
+               background:hsl(calc(var(--i) * 47), 62%, 62%); animation:fall 1.6s ease-out calc(var(--i) * 45ms) forwards; }
+  @keyframes fall{ 0%{ opacity:1; transform:translateY(0) rotate(0); } 100%{ opacity:0; transform:translateY(160px) rotate(calc(var(--i) * 70deg)); } }
+  @media (prefers-reduced-motion: reduce){ .confetti{ display:none; } .ddTick{ animation:none; } }
+  .ga{ margin-top:18px; padding:12px 10px 4px; border-radius:16px; background:#fff; text-align:start; box-shadow:0 1px 0 rgba(31,90,64,.06), 0 6px 20px -12px rgba(31,90,64,.35); }
+  .ga-head{ display:flex; align-items:center; gap:10px; padding:0 4px 8px; }
+  .ga-ic{ flex:none; width:30px; height:30px; border-radius:9px; background:#E6EEFA; color:#2F5DA8; display:flex; align-items:center; justify-content:center; }
+  .ga-head b{ display:block; font-size:15px; font-weight:600; color:var(--ink); } .ga-head small{ display:block; font-size:12.5px; color:var(--muted); margin-top:1px; }
+  .ga-row{ display:flex; align-items:center; gap:10px; padding:10px 4px; border-top:1px solid #EFEAE4; cursor:pointer; }
+  .ga-t{ flex:1; min-width:0; } .ga-t b{ display:block; font-size:14.5px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ga-t small{ display:block; font-size:12.5px; color:var(--muted); }
+  .ga-early{ display:inline-block; margin-top:5px; font-size:11.5px; font-weight:600; color:#2F5DA8; background:#E6EEFA; border-radius:999px; padding:2px 9px; white-space:nowrap; }
+  .tag2.submit{ background:var(--ink); color:var(--cream); }
+  .ga-go{ flex:none; border:none; background:var(--ink); color:var(--cream); border-radius:999px; padding:8px 13px; font:inherit; font-size:13px; font-weight:500; cursor:pointer; text-decoration:none; }
+  .ahead{ margin-top:10px; border:1px dashed var(--line); border-radius:16px; padding:2px 12px; background:transparent; }
+  .ahead summary{ list-style:none; cursor:pointer; padding:11px 0; display:flex; flex-direction:column; gap:2px; font-size:14.5px; color:var(--ink); }
+  .ahead summary::-webkit-details-marker{ display:none; }
+  .ahead summary span::before{ content:'+'; display:inline-block; width:18px; font-weight:600; color:var(--muted); } .ahead[open] summary span::before{ content:'−'; }
+  .ahead summary b{ font-weight:600; } .ahead summary small{ color:var(--muted); font-size:12.5px; padding-inline-start:18px; }
+  .ahead .list{ padding-bottom:12px; }
   .act.remind{ display:inline-flex; align-items:center; gap:5px; background:#E9EFF5; color:#2C4A66; border:1px solid #CFDCE8; padding:9px 12px; text-decoration:none; }
   .tag2.waitt{ background:#E9EFF5; color:#2C4A66; }
   .acts{ flex:none; display:flex; flex-direction:column; gap:6px; align-items:stretch; } .acts .act{ justify-content:center; }
@@ -203,7 +232,7 @@
   .cal-g button.sel{ background:var(--ink); color:#fff; }
   .cal-g button.dot::after{ content:''; position:absolute; left:50%; bottom:5px; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--rose); }
   .cal-g button.sel.dot::after{ background:#fff; }
-  #h-due, #h-work{ display:block; }
+  #h-work{ display:block; } #h-due[hidden], #hint-due[hidden], #l-due[hidden]{ display:none !important; }
   h2 b.count{ font-weight:500; color:var(--ink); }
   .alldone{ text-align:center; padding:22px 16px; background:var(--card); border:1px solid var(--line); border-radius:16px; }
   .alldone b{ font-family:var(--serif); font-size:24px; font-weight:600; display:block; }
@@ -455,7 +484,7 @@
   </div>
 
   <main>
-    <div class="sample" id="sample">Preview with sample orders. Any passcode works here, and nothing is saved.</div>
+    <div class="sample" id="sample">Preview with sample orders. Any passcode works here, and nothing is saved. <button type="button" class="lk" id="demoDone">See a finished day</button></div>
 
     <section class="view" id="v-lock">
       <div class="card" style="max-width:420px;margin:40px auto 0;text-align:center;padding:28px 20px">
@@ -485,9 +514,9 @@
         <div class="list" id="l-new"></div>
       </div>
 
-      <h2 id="h-due">Submit today</h2>
-      <p class="hint" id="hint-due">Send these to the customer today.</p>
-      <div class="list" id="l-due"></div>
+      <h2 id="h-due" hidden>Submit today</h2>
+      <p class="hint" id="hint-due" hidden></p>
+      <div class="list" id="l-due" hidden></div>
 
       <h2 id="h-work">Work on today</h2>
       <p class="hint" id="hint-work">Planned for today so every order is ready on its due date.</p>
@@ -767,6 +796,7 @@ const SAMPLE = (() => {
     mk(1009, 'Abrar F.', 'Template', 'Confirmed', wd[2], { told: 'No', received: today, notes: 'Ordered on the website (English)' }),
     mk(1010, 'Shaikha T.', 'Template', 'Confirmed', wd[1]),
     mk(1011, 'Ghadeer N.', 'Custom design', 'Confirmed', wd[3]),
+    mk(1014, 'Lulu K.', 'Template', 'Confirmed', wd[4]),
     mk(1012, 'Noor A.', 'Template', 'Confirmed', addDays(today, 1), { fast: true, told: 'No', received: today, notes: 'FAST TRACK (24 hrs)\nOrdered on the website (English)' }),
     mk(1012, 'Asma R.', 'Template', 'Waiting for info', '', { notes: 'Missing names' }),
   ];
@@ -1003,7 +1033,7 @@ function taskRow(o, opts) {
   // the stage shows on every list (Focus too), so she always sees what's picked up
   const tags = (fastOpen(o) ? '<span class="tag2 fast">⚡ Fast track</span>' : '') + pill(o.status, o) + (isLate ? '<span class="tag2 late">Late</span>' : '') +
                (isEdits(o) && o.status === 'In progress' ? '<span class="tag2">Edits</span>' : '') +
-               payTag(o) + waitTag(o) + (opts.tag ? `<span class="tag2">${esc(opts.tag)}</span>` : '') +
+               payTag(o) + waitTag(o) + (opts.tag ? `<span class="tag2 ${opts.tag.indexOf('Submit') === 0 ? 'submit' : ''}">${esc(opts.tag)}</span>` : '') +
                // paid before pick-up (e.g. an existing order): still show it
                (opts.status && o.payment === 'Paid' && !PICKED.includes(o.status) && o.status !== 'Delivered' ? '<span class="tag2 paid">Paid</span>' : '');
   const href = step && step.wa ? waLink(o, step.wa) : '';
@@ -1076,6 +1106,7 @@ function closedDaysWithWork(end, P) {
   return out;
 }
 let viewDay = null; // null = today
+let aheadOpen = false;
 
 function renderToday() {
   const t = D.today;
@@ -1108,24 +1139,94 @@ function renderToday() {
   const when = isToday ? 'today' : 'on ' + short;
   $('h-due').innerHTML = 'Submit ' + esc(when) + (due.length ? ' <b class="count">· ' + due.length + '</b>' : '');
   $('hint-due').textContent = isToday ? 'Send these to the customer today.' : 'Due to the customer that day.';
-  $('l-due').innerHTML = due.length ? due.map((o) => taskRow(o)).join('') : `<div class="empty">No${tn} orders to submit ${esc(when)}.</div>`;
+  $('l-due').innerHTML = '';   // shown in the one list below, tagged
 
   // 2. Work on: whole orders planned for that day, with their due dates
   const P = plan();
   const workDay = isToday && !working ? P.days[0] : day;
   const dueNos = due.map((o) => o.no);
-  const work = ((workDay && P.byDay[workDay]) || []).filter((p) => !dueNos.includes(p.o.no) && p.o.told !== 'No').map((p) => p.o).filter(ofType).sort(fastFirst);
+  let work = ((workDay && P.byDay[workDay]) || []).filter((p) => !dueNos.includes(p.o.no) && p.o.told !== 'No').map((p) => p.o).filter(ofType).sort(fastFirst);
+  // Today's plan is fixed the first time she sees it. Room freed later (by finishing early) doesn't pull
+  // more orders into today: those show under "Get ahead", folded. Fast track and anything due today still join.
+  let ahead = [], lockedToday = null;
+  if (workDay === t) {
+    const KEY = 'byfjk_plan_' + t;
+    let locked = null; try { locked = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    const all = ((P.byDay[t]) || []).filter((p) => p.o.told !== 'No').map((p) => String(p.o.no));
+    if (!locked) {
+      locked = all; try { localStorage.setItem(KEY, JSON.stringify(locked));
+        Object.keys(localStorage).filter((k) => k.indexOf('byfjk_plan_') === 0 && k !== KEY).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+    }
+    lockedToday = locked;
+    const keep = (o) => locked.includes(String(o.no)) || fastOpen(o) || (dueOf(o) && dueOf(o) <= t);
+    // today's list: what was fixed this morning and is still open (even if the planner moved it), plus fast track
+    const open = (o) => isWork(o) && o.told !== 'No' && !dueNos.includes(o.no) && ofType(o);
+    const inPlan = work.map((o) => String(o.no));
+    work = D.orders.filter((o) => open(o) && keep(o) && (inPlan.includes(String(o.no)) || locked.includes(String(o.no)) || fastOpen(o))).sort(fastFirst);
+    // get ahead: accepted orders due later, earliest first, up to about one day's work
+    let room = D.perDay;
+    ahead = D.orders.filter((o) => open(o) && !keep(o) && dueOf(o) > t)
+      .sort((a, b) => (dueOf(a) < dueOf(b) ? -1 : dueOf(a) > dueOf(b) ? 1 : 0))
+      .filter((o, i) => { const p = isEdits(o) ? pts('Revision round') : pts(o.service); if (i === 0 || p <= room + 1e-6) { room -= p; return true; } return false; });
+  }
   const wwhen = workDay === t ? 'today' : 'on ' + fmt(workDay, 'day');
-  $('h-work').innerHTML = 'Work on ' + esc(isToday && !working && workDay ? fmt(workDay, 'long') : workDay === t ? 'today' : short) + (work.length ? ' <b class="count">· ' + work.length + '</b>' : '');
+  const total = due.length + work.length;
+  $('h-work').innerHTML = (isToday ? 'Today’s plan' : 'Plan for ' + esc(short)) + (total ? ' <b class="count">· ' + total + '</b>' : '');
   $('hint-work').textContent = inTimeOff(day) ? 'Time off: nothing new is added. What was already planned stays as it was, unless you move it.'
     : !working && !isToday ? 'Day off. Nothing is planned for this day.'
-    : isToday ? 'Planned for today so every order is ready on its due date.'
+    : isToday ? (due.length ? '“Submit today” goes to the customer today. The rest keeps you on time.' : 'Planned for today so every order is ready on its due date.')
     : 'The plan as it stands now. It shifts as orders come in or move.';
-  $('l-work').innerHTML = work.length ? work.map((o) => taskRow(o)).join('') : `<div class="empty">No other${tn} orders planned ${esc(wwhen)}.</div>`;
+  const allDone = isToday && workDay === t && !due.length && !work.length && (lockedToday || []).length > 0;
+  const early = (o) => { const n = Math.round((new Date(dueOf(o) + 'T12:00:00Z') - new Date(t + 'T12:00:00Z')) / 864e5); return n <= 0 ? '' : n === 1 ? '1 day early' : n + ' days early'; };
+  const furthest = ahead.reduce((m, o) => (dueOf(o) > m ? dueOf(o) : m), t);
+  if (allDone) {
+    const sentNow = D.orders.filter((o) => o.firstSent === t).length || lockedToday.length;
+    const newWaiting = D.orders.filter((o) => o.told === 'No' && o.status !== 'Cancelled').length;
+    const shortDay = (iso) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso + 'T12:00:00Z'));
+    // each get-ahead order as a slim row: name, what and when, how early, and its next step
+    const aheadRow = (o) => {
+      const st = nextStep(o), href = st && st.wa ? waLink(o, st.wa) : '';
+      const btn = !st ? '' : href ? `<a class="ga-go" data-act="${st.action}" data-no="${esc(o.no)}" href="${esc(href)}" target="_blank" rel="noopener">${esc(st.label)}</a>`
+        : `<button type="button" class="ga-go" data-act="${st.action}" data-no="${esc(o.no)}">${esc(st.label)}</button>`;
+      return `<div class="ga-row" data-open="${esc(o.no)}"><div class="ga-t"><b>${esc(o.name)}</b><small>${esc(isEdits(o) ? 'Edits' : o.service)} · due ${esc(shortDay(dueOf(o)))}</small>
+        <span class="ga-early">${esc(early(o))}</span></div>${btn}</div>`;
+    };
+    $('l-work').innerHTML = `<div class="dayDone" role="status">
+        <div class="confetti" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+        <div class="ddTick" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <b class="ddTitle">Today’s plan is done</b>
+        <p class="ddSub">${sentNow} ${sentNow === 1 ? 'order' : 'orders'} sent · everything due today is with your customers</p>
+        ${newWaiting ? `<button type="button" class="ddNew" data-go-new>${newWaiting} new ${newWaiting === 1 ? 'order' : 'orders'} to accept →</button>` : ''}
+        ${ahead.length ? `<div class="ga">
+          <div class="ga-head"><span class="ga-ic" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></span>
+            <span><b>Feeling fresh? Get ahead</b><small>Start now and you’re ahead until ${esc(shortDay(furthest))}</small></span></div>
+          ${ahead.map(aheadRow).join('')}
+        </div>` : `<p class="ddRest">${newWaiting ? '' : 'Nothing else is waiting. Enjoy the rest of your day 🤍'}</p>`}
+      </div>`;
+  } else {
+    const subTag = (o) => (dueOf(o) < t ? '' : isToday ? 'Submit today' : isTmrw ? 'Submit tomorrow' : 'Submit that day');   // late ones already say "Late"
+    // "Submit today" first, then anything late, then the rest of the plan
+    const onDue = due.filter((o) => dueOf(o) >= t), late = due.filter((o) => dueOf(o) < t);
+    const rows = onDue.concat(late).map((o) => taskRow(o, { tag: subTag(o) })).concat(work.map((o) => taskRow(o)));
+    $('l-work').innerHTML = rows.length ? rows.join('') : `<div class="empty">Nothing${tn} planned ${esc(wwhen)}.</div>`;
+  }
+  const ad = $('l-work').querySelector('.ahead'); if (ad) ad.addEventListener('toggle', () => { aheadOpen = ad.open; });
 
   renderStrip(day, P);
   const dot = $('dotToday'); const n = D.orders.filter((o) => o.told === 'No' && o.status !== 'Cancelled').length + over.length; dot.textContent = n; dot.style.display = n ? 'block' : 'none';
 }
+document.addEventListener('click', (e) => { if (e.target.closest('[data-go-new]')) { const n = $('l-new'); if (n) window.scrollTo({ top: n.getBoundingClientRect().top + window.scrollY - 140, behavior: 'smooth' }); } });
+// Preview only: send everything planned for today, to see what a finished day looks like
+if ($('demoDone')) $('demoDone').onclick = async () => {
+  if (live || !D) return;
+  if (tab !== 'today') go('today');
+  viewDay = null;
+  for (const o of D.orders.filter((x) => x.told === 'No' && x.status !== 'Cancelled')) D = await call('updateOrder', { row: o.row, no: o.no, action: 'told', pass });   // accept the new ones first
+  render();
+  const nos = [...document.querySelectorAll('#l-due > .task, #l-work > .task')].map((e) => e.dataset.open);
+  for (const no of nos) { const o = D.orders.find((x) => String(x.no) === String(no)); if (o) D = await call('updateOrder', { row: o.row, no, action: 'preview', pass }); }
+  render(); window.scrollTo({ top: $('l-work').getBoundingClientRect().top + window.scrollY - 120, behavior: 'smooth' });
+};
 function setDay(d) { viewDay = d && d > D.today ? d : null; renderToday(); }
 
 function renderOrders() {
