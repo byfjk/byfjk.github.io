@@ -998,8 +998,9 @@ function taskRow(o, opts) {
   const isLate = active && due && due < D.today;
   const dueText = !due ? 'No date yet' : due === D.today ? 'Due today' : 'Due ' + fmt(due, opts.status ? 'day' : undefined);
   const line = opts.line || ((isEdits(o) && !opts.status ? 'Edits' : o.service) + ' · ' + dueText);
-  const tags = (fastOpen(o) ? '<span class="tag2 fast">⚡ Fast track</span>' : '') + (opts.status ? pill(o.status, o) : '') + (isLate ? '<span class="tag2 late">Late</span>' : '') +
-               (opts.status && isEdits(o) && o.status === 'In progress' ? '<span class="tag2">Edits</span>' : '') +
+  // the stage shows on every list (Focus too), so she always sees what's picked up
+  const tags = (fastOpen(o) ? '<span class="tag2 fast">⚡ Fast track</span>' : '') + pill(o.status, o) + (isLate ? '<span class="tag2 late">Late</span>' : '') +
+               (isEdits(o) && o.status === 'In progress' ? '<span class="tag2">Edits</span>' : '') +
                payTag(o) + waitTag(o) + (opts.tag ? `<span class="tag2">${esc(opts.tag)}</span>` : '') +
                // paid before pick-up (e.g. an existing order): still show it
                (opts.status && o.payment === 'Paid' && !PICKED.includes(o.status) && o.status !== 'Delivered' ? '<span class="tag2 paid">Paid</span>' : '');
