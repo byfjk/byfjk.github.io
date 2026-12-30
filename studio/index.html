@@ -90,6 +90,11 @@
   .addstrip .pbt small{ display:block; font-size:12.5px; color:#8A7558; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .addstrip .chev{ flex:none; opacity:.6; } [dir=rtl] .addstrip .chev{ transform:scaleX(-1); }
   .addstrip:active{ transform:scale(.99); }
+  .xst{ font-style:normal; font-size:12px; font-weight:600; margin-inline-end:6px; color:var(--muted); }
+  .xst.ad{ color:#1F5A40; } .xst.rm{ color:#A23B2F; } .xst.ch{ color:#7A5524; }
+  .addon.gone{ border-style:dashed; border-color:#E2B8B0; background:#FBF3F1; } .addon.gone b{ text-decoration:line-through; color:var(--muted); }
+  .xrefund{ margin-top:10px; padding:10px 12px; border-radius:12px; background:#FBF0DC; border:1px solid #EAD3A8; color:#7A5524; }
+  .xrefund b{ display:block; font-weight:600; font-size:14.5px; } .xrefund small{ display:block; font-size:13px; margin-top:2px; line-height:1.45; }
   .act.remind{ display:inline-flex; align-items:center; gap:5px; background:#E9EFF5; color:#2C4A66; border:1px solid #CFDCE8; padding:9px 12px; text-decoration:none; }
   .tag2.waitt{ background:#E9EFF5; color:#2C4A66; }
   .acts{ flex:none; display:flex; flex-direction:column; gap:6px; align-items:stretch; } .acts .act{ justify-content:center; }
@@ -784,6 +789,27 @@ const SAMPLE = (() => {
     moveOrders: (r) => { r.moves.forEach((m) => { const o = orders.find((x) => x.no === m.no); if (o) { if (m.edits) o.revDue = m.date; else o.due = m.date; } }); return data(); },
     saveAnnouncements: (r) => { sampleAnn = r.list; return data(); },
     getStudioData: data,
+    editAddons: (r) => {
+      const o = orders.find((x) => String(x.no) === String(r.no)); if (!o) throw new Error('Order not found');
+      const defs = data().addons, [y, m, dd] = today.split('-'), when = `${dd}/${m}/${y}`;
+      const sect = (o.details || '').match(/Add-ons:([\s\S]*?)(?:\n[A-Z][A-Za-z ]+:|$)/), have = {};
+      if (sect) sect[1].split('\n').map((l) => l.trim()).filter(Boolean).forEach((l) => { const d = defs.find((x) => l.toLowerCase().indexOf(x.name.toLowerCase().replace(/ \(24 hrs\)/, '')) === 0); if (!d) return;
+        const q = Number((l.match(/×\s*(\d+)/) || [])[1]) || 1, v = Number((l.match(/\+\s*([\d.]+)\s*KD/i) || [])[1]) || 0; const c = have[d.id] || { qty: 0, amount: 0 }; have[d.id] = { qty: c.qty + q, amount: c.amount + v }; });
+      let det = o.details || '', delta = 0, fastOn = null;
+      r.want.forEach((w) => { const d = defs.find((x) => x.id === w.id); if (!d) return; const h = have[d.id] || { qty: 0, amount: 0 }, q = d.perItem ? w.qty : Math.min(1, w.qty); if (q === h.qty) return;
+        det = det.replace(new RegExp('^\\s*' + d.name.replace(/ \(24 hrs\)/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '.*$', 'gim'), '\u0000').replace(/\n?\u0000/g, '');
+        if (q) { const rows = det.split('\n'), pi = rows.findIndex((l) => /^Price:/i.test(l)), add = (/^Add-ons:/im.test(det) ? [] : ['Add-ons:']).concat([d.name + (q > 1 ? ' × ' + q : '') + ' +' + d.price * q + ' KD (changed ' + when + ')']);
+          if (pi >= 0) rows.splice(pi, 0, ...add); else rows.push(...add); det = rows.join('\n'); }
+        delta += d.price * q - h.amount; if (d.id === 'fast') fastOn = q > 0; });
+      det = det.replace(/Add-ons:\s*(?=\nPrice:|$)/i, '').replace(/\n{2,}/g, '\n');
+      const pm = det.match(/Price:\s*([\d.]+)/i), oldP = pm ? Number(pm[1]) : 0, newP = Math.max(0, oldP + delta);
+      if (pm) det = det.replace(/Price:\s*[\d.]+\s*(KD)?/i, 'Price: ' + newP + ' KD');
+      o.details = det; if (fastOn === true) { o.fast = 'Yes'; o.due = wd[1]; } if (fastOn === false) o.fast = '';
+      const sf = (o.notes || '').match(/Paid so far:\s*([\d.]+)/gi), paid = o.payment === 'Paid' ? oldP : o.payment === 'Deposit' && sf ? Number(sf[sf.length - 1].replace(/[^\d.]/g, '')) : 0;
+      if (paid > 0) { if (paid >= newP) { o.payment = 'Paid'; if (paid > newP) o.notes = (o.notes ? o.notes + '\n' : '') + 'Refund due: ' + (paid - newP) + ' KD'; } else { o.payment = 'Deposit'; o.notes = (o.notes ? o.notes + '\n' : '') + 'Paid so far: ' + paid + ' KD'; } }
+      if (r.link) { o.payLink = r.link; if (o.payment !== 'Deposit' && o.payment !== 'Paid') o.payment = 'Link sent'; }
+      return data();
+    },
     addAddons: (r) => {
       const o = orders.find((x) => String(x.no) === String(r.no)); if (!o) throw new Error('Order not found');
       const fit = data().addons.filter((d) => r.addons.some((p) => p.id === d.id));
@@ -887,10 +913,15 @@ function waText(o, kind, extra) {
     final: ar ? `التصميم النهائي لطلبك رقم ${ID(o.no)} جاهز 🤍 شكرًا لاختيارك by.fjk.\nيرجى العلم أن هذه هي النسخة النهائية المعتمدة، ولا يمكن إجراء أي تعديلات بعد التسليم.` + (finalLink ? `\nتذكير بسيط: يرجى إتمام الدفع عبر الرابط:\n${finalLink}` : '\nيسعدني أن تشاركي التصميم وتذكري @by.fjk على إنستغرام.')
               : `Your final design for order ${ID(o.no)} is ready 🤍 Thank you for choosing by.fjk.\nPlease note this is the final approved version, so no further changes can be made after delivery.` + (finalLink ? `\nA small reminder to complete the payment here:\n${finalLink}` : `\nI'd love it if you share it and tag @by.fjk on Instagram.`),
     addon: (() => {
-      const items = extra.items || (ar ? 'إضافة' : 'an add-on');
-      const pay = link ? (ar ? `\nيرجى إتمام الدفع${amt ? ' بقيمة ' + amt + ' د.ك' : ''} عبر الرابط:\n${link}\nشكرًا لك!` : `\nPlease complete the payment${amt ? ' of ' + amt + ' KD' : ''} here:\n${link}\nThank you!`) : '';
+      const add = extra.items || '', rem = extra.removed || '';
+      const what = ar ? [add ? 'تمت إضافة ' + add : '', rem ? 'تمت إزالة ' + rem : ''].filter(Boolean).join(' و')
+                      : [add ? "I've added " + add : '', rem ? (add ? 'removed ' : "I've removed ") + rem : ''].filter(Boolean).join(' and ');
+      const head = ar ? `أهلاً ${first}! ${what || 'تم تحديث'} ${what ? 'في' : ''} طلبك رقم ${ID(o.no)} 🤍` : `Hi ${first}! ${what || "I've updated"} ${what ? (add && !rem ? 'to' : rem && !add ? 'from' : 'on') : ''} your order ${ID(o.no)} 🤍`;
+      const total = extra.total != null ? (ar ? `\nالمجموع الجديد: ${extra.total} د.ك` : `\nNew total: ${extra.total} KD`) : '';
       const fastL = extra.fast ? (ar ? '\nسيكون طلبك جاهزًا الآن خلال ٢٤ ساعة.' : '\nYour order will now be ready within 24 hours.') : '';
-      return ar ? `أهلاً ${first}! تمت إضافة ${items} إلى طلبك رقم ${ID(o.no)} 🤍${fastL}${pay}` : `Hi ${first}! I've added ${items} to your order ${ID(o.no)} 🤍${fastL}${pay}`;
+      const pay = link ? (ar ? `\nيرجى إتمام الدفع${amt ? ' بقيمة ' + amt + ' د.ك' : ''} عبر الرابط:\n${link}\nشكرًا لك!` : `\nPlease complete the payment${amt ? ' of ' + amt + ' KD' : ''} here:\n${link}\nThank you!`) : '';
+      const refund = extra.refund ? (ar ? `\nسيتم استرجاع الفرق (${extra.refund} د.ك) لك.` : `\nThe difference of ${extra.refund} KD will be refunded to you.`) : '';
+      return head.replace(/\s+(?=🤍)/, ' ').replace(/\s{2,}/g, ' ') + fastL + total + pay + refund;
     })(),
     remind: o.service === 'Custom design' && !(Number(o.revisions) > 0)
       ? (ar ? `أهلاً ${first}، أتابع معك بخصوص خيارات التصميم لطلبك رقم ${ID(o.no)} 🤍\nيرجى إبلاغي بالتصميم الذي اخترته بالرد على صورته، وإرسال أي تعديلات في رسالة واحدة.`
@@ -1389,7 +1420,7 @@ function openSheet(no) {
     ${OPEN.includes(o.status) ? `<div class="sub" id="dayLoad" style="margin:-6px 0 10px;font-size:13.5px"></div>` : ''}
     ${o.status !== 'Cancelled' && addonsFor(o).length ? `<button type="button" class="addstrip" data-act="addaddon" data-no="${esc(o.no)}">
       <span class="pbi" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
-      <span class="pbt"><b>Add to this order</b><small>${esc(addonsFor(o).filter((d) => d.perItem || !hasAddon(o, d)).map((d) => d.id === 'fast' ? 'Fast track' : d.name).slice(0, 3).join(', '))}${addonsFor(o).length > 3 ? ' and more' : ''}</small></span>
+      <span class="pbt"><b>Edit add-ons</b><small>${(() => { const on = addonsFor(o).filter((d) => hasAddon(o, d)).map(addonLabel); return on.length ? 'On the order: ' + esc(on.join(', ')) : 'Add fast track, ' + esc(addonsFor(o).filter((d) => d.id !== 'fast').map((d) => addonLabel(d).toLowerCase()).slice(0, 2).join(', ')) + '…'; })()}</small></span>
       <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}
     ${o.payment !== 'Paid' && (o.payment === 'Link sent' || o.payLink) && PICKED.concat(['Delivered']).includes(o.status) ? `<div class="paybox">
       <span class="pbi" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg></span>
@@ -1687,7 +1718,7 @@ function openFS(mode, title) {
   document.body.classList.add('locked');
 }
 function closeFS(now) {
-  const was = fsMode; fsMode = '';
+  const was = fsMode; fsMode = ''; clearTimeout(xLinkTimer);
   $('fsheet').classList.remove('open'); $('fshade').classList.remove('open');
   document.body.classList.remove('locked');
   const tidy = () => { if (fsMode) return; if (was === 'off' || !was) resetOffForm(); closeAnnForm(); if (was === 'off') renderAvail(); if ($('msgForm')) $('msgForm').remove(); msgFiles = []; };
@@ -1791,41 +1822,53 @@ function msgOrder() { return D.orders.find((x) => String(x.no) === String(msgCtx
 
 // ---------- add an add-on to an order that already exists ----------
 const AR_ADDON = { fast: 'التسليم السريع', extra: 'منشورات إضافية', color: 'تغيير الألوان', logo: 'شعار مرسوم يدويًا', open: 'الملف المفتوح', name: 'إضافة الاسم' };
-let xPicked = [], xLinkTimer = 0;
+var xWant = {}, xLinkTimer = 0;   // the add-ons the order should have afterwards: { id: qty }
 const addonsFor = (o) => ((D && D.addons) || []).filter((d) => !d.only || !d.only.length || [].concat(d.only).includes(o.service));
-const hasAddon = (o, d) => new RegExp('^' + d.name.replace(/[()]/g, '\\$&'), 'im').test(o.details || '');
+// what's on the order now, read from its details: { id: { qty, amount } }
+function addonsOn(o) {
+  const m = String(o.details || '').match(/Add-ons:([\s\S]*?)(?:\n[A-Z][A-Za-z ]+:|$)/), out = {};
+  if (!m) return out;
+  m[1].split('\n').map((l) => l.trim()).filter(Boolean).forEach((l) => {
+    const d = ((D && D.addons) || []).find((x) => l.toLowerCase().indexOf(x.name.toLowerCase().replace(/ \(24 hrs\)/, '')) === 0); if (!d) return;
+    const q = Number((l.match(/×\s*(\d+)/) || [])[1]) || 1, v = Number((l.match(/\+\s*([\d.]+)\s*KD/i) || [])[1]) || 0;
+    const c = out[d.id] || { qty: 0, amount: 0 }; out[d.id] = { qty: c.qty + q, amount: c.amount + v };
+  });
+  return out;
+}
+const hasAddon = (o, d) => !!addonsOn(o)[d.id];
+const addonLabel = (d) => d.id === 'fast' ? 'Fast track' : String(d.name).replace(/ \(24 hrs\)/, '');
 function openAddon(o) {
-  msgCtx = { mode: 'addon', no: o.no, kind: 'addon', action: 'addon', items: '', itemsAr: '', fast: false }; msgEdited = false; xPicked = [];
-  openFS('msg', 'Add to order');
+  msgCtx = { mode: 'addon', no: o.no, kind: 'addon', action: 'addon', items: '', itemsAr: '', rem: '', remAr: '', fast: false, total: null, refund: 0 }; msgEdited = false;
+  const have = addonsOn(o); xWant = {}; addonsFor(o).forEach((d) => { xWant[d.id] = have[d.id] ? have[d.id].qty : 0; });
+  openFS('msg', 'Edit add-ons');
   const f = document.createElement('div'); f.id = 'msgForm';
   f.innerHTML = `<p class="msgfor"><b>${esc(o.name)}</b> · ${esc(ID(o.no))} · ${esc(o.service)}${priceOf(o) ? ' · ' + esc(priceOf(o)) + ' KD' : ''}</p>
-    <label class="l">Add-ons</label><div class="addons" id="x-addons"></div>
+    <label class="l">Add-ons <span style="color:var(--muted);font-weight:400">switch on to add, off to remove</span></label><div class="addons" id="x-addons"></div>
     <div class="xsum" id="x-sum" aria-live="polite"></div>
+    <div class="xrefund" id="x-refund" aria-live="polite"></div>
+    <div id="x-paybox">
     <label class="switch" style="margin-top:16px"><input type="checkbox" id="x-pay" checked><span></span><b>Send a payment link</b></label>
     <div id="x-paywrap">${D.hesabe
       ? `<label class="l" for="msg-amt">Amount for the link</label>
          <div class="amt"><input class="in" id="msg-amt" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0"><span>KD</span></div>
          <button type="button" class="act soft big-act" id="msg-make" style="margin-top:10px">Create Hesabe link</button>
          <label class="l" for="msg-link">Payment link</label>
-         <input class="in" id="msg-link" type="url" inputmode="url" autocomplete="off" placeholder="Made by Hesabe for this amount" style="direction:ltr">
-         <p class="hint" id="msg-linkhint" style="margin:6px 0 0"></p>`
+         <input class="in" id="msg-link" type="url" inputmode="url" autocomplete="off" placeholder="Made by Hesabe for this amount" style="direction:ltr">`
       : `<label class="l" for="msg-link">Payment link</label>
-         <input class="in" id="msg-link" type="url" inputmode="url" autocomplete="off" placeholder="Paste the link from Hesabe" style="direction:ltr" value="${esc(savedPayLink())}">
-         <p class="hint" id="msg-linkhint" style="margin:6px 0 0"></p>`}</div>
+         <input class="in" id="msg-link" type="url" inputmode="url" autocomplete="off" placeholder="Paste the link from Hesabe" style="direction:ltr" value="${esc(savedPayLink())}">`}
+      <p class="hint" id="msg-linkhint" style="margin:6px 0 0"></p></div></div>
     <div class="lrow" style="margin-top:16px"><label class="l" for="msg-text" style="margin:0;color:var(--ink)">Message</label>${langSeg(o, 'msgLang')}</div><textarea class="in" id="msg-text" style="margin-top:8px"></textarea>`;
   $('fs-body').appendChild(f);
   drawAddon();
   $('x-addons').addEventListener('change', (e) => {
     const t = e.target.closest('[data-xad]'); if (!t) return;
-    if (t.checked) xPicked.push({ id: t.dataset.xad, qty: 1 }); else xPicked = xPicked.filter((p) => p.id !== t.dataset.xad);
-    drawAddon(true);
+    xWant[t.dataset.xad] = t.checked ? Math.max(1, have[t.dataset.xad] ? have[t.dataset.xad].qty : 1) : 0; drawAddon(true);
   });
   $('x-addons').addEventListener('click', (e) => {
     const b = e.target.closest('[data-xq]'); if (!b) return;
-    const p = xPicked.find((x) => x.id === b.dataset.for); if (!p) return;
-    p.qty = Math.max(1, Math.min(10, (p.qty || 1) + Number(b.dataset.xq))); drawAddon(true);
+    xWant[b.dataset.for] = Math.max(1, Math.min(10, (xWant[b.dataset.for] || 1) + Number(b.dataset.xq))); drawAddon(true);
   });
-  $('x-pay').onchange = () => { $('x-paywrap').style.display = $('x-pay').checked ? '' : 'none'; if (!msgEdited) fillMsg(); if ($('x-pay').checked) drawAddon(true); };
+  $('x-pay').onchange = () => { $('x-pay').dataset.off = $('x-pay').checked ? '' : '1'; $('x-paywrap').style.display = $('x-pay').checked ? '' : 'none'; if (!msgEdited) fillMsg(); if ($('x-pay').checked) drawAddon(true); };
   $('msg-text').addEventListener('input', () => { msgEdited = true; });
   $('msg-link').addEventListener('input', () => { if (!msgEdited) fillMsg(); $('msg-err').style.display = 'none'; });
   if (D.hesabe) {
@@ -1838,56 +1881,86 @@ function openAddon(o) {
     $('msgLang').querySelectorAll('[data-lang]').forEach((x) => x.classList.toggle('on', x === b));
     fillMsg(); render();
   };
-  $('msg-send').textContent = 'Add & send on WhatsApp';
-  $('msg-alt').textContent = 'Add to the order without a message'; $('msg-alt').style.display = '';
+  $('msg-alt').textContent = 'Save without a message'; $('msg-alt').style.display = '';
 }
-function xExtra(o) { return xPicked.reduce((t, p) => { const d = addonsFor(o).find((x) => x.id === p.id); return t + (d ? d.price * (d.perItem ? p.qty || 1 : 1) : 0); }, 0); }
+// the changes against what's on the order now
+function xChanges(o) {
+  const have = addonsOn(o), out = { add: [], rem: [], delta: 0 };
+  addonsFor(o).forEach((d) => {
+    const h = have[d.id] || { qty: 0, amount: 0 }, q = xWant[d.id] || 0;
+    if (q === h.qty) return;
+    out.delta += d.price * q - h.amount;
+    if (q > h.qty) out.add.push({ d, n: q - h.qty }); else out.rem.push({ d, n: h.qty - q });
+  });
+  return out;
+}
 function drawAddon(changed) {
   const o = msgOrder(); if (!o || !$('x-addons')) return;
-  const list = addonsFor(o).filter((d) => d.perItem || !hasAddon(o, d));
-  $('x-addons').innerHTML = list.length ? list.map((d) => {
-    const p = xPicked.find((x) => x.id === d.id), name = d.id === 'fast' ? '⚡ Fast track' : d.name.replace(/ \(24 hrs\)/, '');
-    return `<div class="addon ${p ? 'on' : ''}"><label class="switch"><input type="checkbox" data-xad="${d.id}" ${p ? 'checked' : ''}><span></span><b>${esc(name)}</b></label>
-      ${d.perItem && p ? `<div class="qty"><button type="button" data-xq="-1" data-for="${d.id}" aria-label="Fewer">−</button><b>${p.qty || 1}</b><button type="button" data-xq="1" data-for="${d.id}" aria-label="More">+</button></div>` : ''}
-      <small>+${d.price * (d.perItem && p ? p.qty || 1 : 1)} KD</small></div>`;
-  }).join('') : '<p class="hint" style="margin:0">This order already has every add-on for its service.</p>';
-  const extra = xExtra(o), price = Number(priceOf(o)) || 0, paidish = o.payment === 'Paid' || o.payment === 'Deposit';
-  const defs = xPicked.map((p) => ({ p, d: addonsFor(o).find((x) => x.id === p.id) })).filter((x) => x.d);
-  msgCtx.items = defs.map(({ p, d }) => (d.perItem && (p.qty || 1) > 1 ? (p.qty || 1) + ' ' : '') + (d.id === 'fast' ? 'fast track' : d.id === 'extra' ? ((p.qty || 1) > 1 ? 'extra posts' : 'an extra post') : d.name.toLowerCase())).join(' and ');
-  msgCtx.itemsAr = defs.map(({ p, d }) => AR_ADDON[d.id] + (d.perItem && (p.qty || 1) > 1 ? ' (' + (p.qty || 1) + ')' : '')).join(' و');
-  msgCtx.fast = defs.some(({ d }) => d.id === 'fast');
-  $('x-sum').innerHTML = extra ? `<span>Add-ons <b>+${extra} KD</b></span>${price ? `<span>New total <b>${price + extra} KD</b></span>` : ''}` : '<span>Pick what the customer asked for.</span>';
-  const linkAmt = paidish ? extra : (price ? price + extra : extra);
-  if ($('msg-linkhint')) $('msg-linkhint').textContent = !extra ? '' : paidish
-    ? `The order is already ${o.payment === 'Paid' ? 'paid' : 'partially paid'}, so this link is for the add-ons only (${extra} KD).`
-    : `The order isn’t paid yet, so this link is for the full new total (${linkAmt} KD). It replaces the earlier link: tell the customer to use this one.`;
+  const have = addonsOn(o);
+  $('x-addons').innerHTML = addonsFor(o).map((d) => {
+    const q = xWant[d.id] || 0, h = have[d.id] ? have[d.id].qty : 0, name = d.id === 'fast' ? '⚡ Fast track' : addonLabel(d);
+    const state = h && !q ? '<em class="xst rm">Removing</em>' : !h && q ? '<em class="xst ad">Adding</em>' : h && q !== h ? '<em class="xst ch">Changing</em>' : h ? '<em class="xst">On the order</em>' : '';
+    return `<div class="addon ${q ? 'on' : ''} ${h && !q ? 'gone' : ''}"><label class="switch"><input type="checkbox" data-xad="${d.id}" ${q ? 'checked' : ''}><span></span><b>${esc(name)}</b></label>
+      ${d.perItem && q ? `<div class="qty"><button type="button" data-xq="-1" data-for="${d.id}" aria-label="Fewer">−</button><b>${q}</b><button type="button" data-xq="1" data-for="${d.id}" aria-label="More">+</button></div>` : ''}
+      <small>${state}${d.price * (d.perItem && q ? q : 1)} KD</small></div>`;
+  }).join('');
+  const c = xChanges(o), price = Number(priceOf(o)) || 0, newTotal = price ? Math.max(0, price + c.delta) : null;
+  const paid = paidPart(o), owe = newTotal == null ? Math.max(0, c.delta) : Math.max(0, newTotal - paid), refund = newTotal == null ? 0 : Math.max(0, paid - newTotal);
+  const nm = (x) => (x.d.perItem && x.n > 1 ? x.n + ' ' : '') + (x.d.id === 'fast' ? 'fast track' : x.d.id === 'extra' ? (x.n > 1 ? 'extra posts' : 'an extra post') : addonLabel(x.d).toLowerCase());
+  const nmAr = (x) => AR_ADDON[x.d.id] + (x.d.perItem && x.n > 1 ? ' (' + x.n + ')' : '');
+  Object.assign(msgCtx, { items: c.add.map(nm).join(' and '), itemsAr: c.add.map(nmAr).join(' و'), rem: c.rem.map(nm).join(' and '), remAr: c.rem.map(nmAr).join(' و'),
+    fast: c.add.some((x) => x.d.id === 'fast'), total: c.add.length || c.rem.length ? newTotal : null, refund });
+  const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' KD';
+  $('x-sum').innerHTML = c.add.length || c.rem.length
+    ? `<span>Change <b>${sign(c.delta)}</b></span>${newTotal != null ? `<span>New total <b>${newTotal} KD</b></span>` : ''}${paid ? `<span>Paid so far <b>${paid} KD</b></span>` : ''}`
+    : '<span>Switch add-ons on or off to change the order.</span>';
+  $('x-refund').innerHTML = refund ? `<b>Refund ${refund} KD to the customer</b><small>They paid ${paid} KD and the new total is ${newTotal} KD. This is noted on the order.</small>` : '';
+  $('x-refund').style.display = refund ? '' : 'none';
+  // a link only when something is still owed
+  $('x-paybox').style.display = owe > 0 ? '' : 'none';
+  if (owe <= 0 && $('x-pay')) $('x-pay').checked = false; else if (changed && owe > 0 && !$('x-pay').checked && !$('x-pay').dataset.off) $('x-pay').checked = true;
+  $('x-paywrap').style.display = $('x-pay').checked ? '' : 'none';
+  $('msg-linkhint').textContent = owe <= 0 ? '' : paid
+    ? `They’ve paid ${paid} KD, so this link is for what’s left (${owe} KD).`
+    : `The order isn’t paid yet, so this link is for the full new total (${owe} KD). It replaces the earlier link: tell the customer to use this one.`;
   if (D.hesabe && $('msg-amt') && !$('msg-amt').dataset.touched) {
-    const was = $('msg-amt').value; $('msg-amt').value = extra ? linkAmt : '';
+    const was = $('msg-amt').value; $('msg-amt').value = owe > 0 ? owe : '';
     if (changed && String(was) !== String($('msg-amt').value)) { $('msg-link').value = ''; $('msg-make').style.display = ''; $('msg-make').textContent = 'Create Hesabe link'; }
-    clearTimeout(xLinkTimer);   // the link is made by itself a moment after she stops picking
-    if (extra && $('x-pay').checked && !$('msg-link').value) xLinkTimer = setTimeout(() => { if (msgCtx && msgCtx.mode === 'addon' && !making) makePayLink(); }, 700);
+    clearTimeout(xLinkTimer);   // the link is made by itself a moment after she stops changing things
+    if (owe > 0 && $('x-pay').checked && !$('msg-link').value) xLinkTimer = setTimeout(() => { if (msgCtx && msgCtx.mode === 'addon' && fsMode === 'msg' && $('msg-amt') && !making) makePayLink(); }, 700);
   }
+  $('msg-send').textContent = owe > 0 && $('x-pay').checked ? 'Save & send on WhatsApp' : 'Save & tell the customer';
   if (!msgEdited) fillMsg();
 }
 function addAddonsNow(o, link) {
-  const extra = xExtra(o), picked = xPicked.slice();
-  // straight away on screen; the sheet confirms it a moment later
-  const [y, m, d] = D.today.split('-'), when = `${d}/${m}/${y}`;
-  const ln = picked.map((p) => { const df = addonsFor(o).find((x) => x.id === p.id); const q = df.perItem ? p.qty || 1 : 1; return df.name + (q > 1 ? ' × ' + q : '') + ' +' + df.price * q + ' KD (added ' + when + ')'; });
-  const rows = (o.details || '').split('\n'), pi = rows.findIndex((l) => /^Price:/i.test(l)), add = (/^Add-ons:/im.test(o.details || '') ? [] : ['Add-ons:']).concat(ln);
-  if (pi >= 0) { const pr = Number((rows[pi].match(/[\d.]+/) || [0])[0]); rows.splice(pi, 1, ...add, 'Price: ' + (pr + extra) + ' KD'); } else rows.push(...add);
-  o.details = rows.join('\n');
-  if (picked.some((p) => p.id === 'fast')) o.fast = 'Yes';
-  if (o.payment === 'Paid' && extra > 0) { o.payment = 'Deposit'; o.notes = (o.notes ? o.notes + '\n' : '') + 'Paid so far: ' + (amountOf(o) - extra) + ' KD'; }
+  const c = xChanges(o); if (!c.add.length && !c.rem.length) return;
+  const want = addonsFor(o).map((d) => ({ id: d.id, qty: xWant[d.id] || 0 }));
+  // on screen straight away (the sheet confirms it a moment later)
+  const [y, m, d] = D.today.split('-'), when = `${d}/${m}/${y}`, before = paidPart(o), price = Number(priceOf(o)) || 0;
+  let det = String(o.details || '');
+  c.add.concat(c.rem).forEach(({ d: df }) => {
+    const rx = new RegExp('^\\s*' + addonLabel(df).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '.*$', 'gim');
+    det = det.replace(rx, '\u0000').replace(/\n?\u0000/g, '');
+    const q = xWant[df.id] || 0;
+    if (q) { const rows = det.split('\n'), pi = rows.findIndex((l) => /^Price:/i.test(l)), add = (/^Add-ons:/im.test(det) ? [] : ['Add-ons:']).concat([df.name + (q > 1 ? ' × ' + q : '') + ' +' + df.price * q + ' KD (changed ' + when + ')']);
+      if (pi >= 0) rows.splice(pi, 0, ...add); else rows.push(...add); det = rows.join('\n'); }
+  });
+  det = det.replace(/Add-ons:\s*(?=\nPrice:|$)/i, '').replace(/\n{2,}/g, '\n');
+  const newTotal = Math.max(0, price + c.delta);
+  if (price) det = det.replace(/Price:\s*[\d.]+\s*(KD)?/i, 'Price: ' + newTotal + ' KD');
+  o.details = det;
+  if (c.add.some((x) => x.d.id === 'fast')) o.fast = 'Yes'; if (c.rem.some((x) => x.d.id === 'fast')) o.fast = '';
+  if (before > 0 && price) { if (before >= newTotal) o.payment = 'Paid'; else { o.payment = 'Deposit'; o.notes = (o.notes ? o.notes + '\n' : '') + 'Paid so far: ' + before + ' KD'; } }
   if (link) { o.payLink = link; if (o.payment !== 'Deposit' && o.payment !== 'Paid') o.payment = 'Link sent'; }
-  render(); toast(link ? 'Add-on added · payment link sent' : 'Add-on added');
+  render(); toast(link ? 'Order updated · payment link sent' : 'Order updated');
   pending++; $('refresh').classList.add('spin');
-  call('addAddons', { pass, no: o.no, addons: picked, link }).then((dd) => { pending--; if (!pending) { D = dd; keepData(); render(); } })
-    .catch((e) => { pending--; toast("Couldn't add it: " + ((e && e.message) || 'please try again'), 'err'); load(); })
+  call('editAddons', { pass, no: o.no, want, link }).then((dd) => { pending--; if (!pending) { D = dd; keepData(); render(); } })
+    .catch((e) => { pending--; toast("Couldn't update it: " + ((e && e.message) || 'please try again'), 'err'); load(); })
     .then(() => { if (!pending) $('refresh').classList.remove('spin'); });
 }
 let making = false;
 function makePayLink() {
+  if (!$('msg-amt')) return;
   const amt = Number($('msg-amt').value), err = $('msg-err'), btn = $('msg-make'), ctx = msgCtx;
   err.style.display = 'none';
   if (!(amt > 0)) { err.textContent = 'Enter the amount to make the link.'; err.style.display = 'block'; return; }
@@ -1908,7 +1981,8 @@ function fillMsg() {
   const amt = $('msg-amt') && Number($('msg-amt').value) > 0 ? String(Number($('msg-amt').value)) : '';
   const withLink = !$('x-pay') || $('x-pay').checked;
   $('msg-text').value = waText(amt && withLink ? Object.assign({}, o, { details: 'Price: ' + amt + ' KD' }) : Object.assign({}, o, { details: '' }), msgCtx.kind,
-    { link: $('msg-link') && withLink ? $('msg-link').value.trim() : '', items: msgCtx.items ? (isAr(o) ? msgCtx.itemsAr : msgCtx.items) : '', fast: msgCtx.fast });
+    { link: $('msg-link') && withLink ? $('msg-link').value.trim() : '', items: isAr(o) ? msgCtx.itemsAr : msgCtx.items, removed: isAr(o) ? msgCtx.remAr : msgCtx.rem,
+      fast: msgCtx.fast, total: msgCtx.total, refund: msgCtx.refund });
   if (msgCtx.kind !== 'addon') $('msg-text').value = waText(amt ? Object.assign({}, o, { details: 'Price: ' + amt + ' KD' }) : o, msgCtx.kind, { link: $('msg-link') ? $('msg-link').value.trim() : '' });
 }
 // Copying a picture lets WhatsApp open straight on the customer's chat: she just pastes it there
@@ -1941,7 +2015,7 @@ $('msg-alt').onclick = () => {
   const { no, action, mode } = msgCtx;
   if (mode === 'addon') {
     const o = msgOrder(); if (!o) return;
-    if (!xPicked.length) { $('msg-err').textContent = 'Pick at least one add-on.'; $('msg-err').style.display = 'block'; return; }
+    const c = xChanges(o); if (!c.add.length && !c.rem.length) { $('msg-err').textContent = 'Nothing changed yet: switch an add-on on or off.'; $('msg-err').style.display = 'block'; return; }
     closeFS(); return addAddonsNow(o, '');
   }
   closeFS(); act(mode === 'pay' ? 'start' : action, no);
@@ -1952,8 +2026,8 @@ $('msg-send').onclick = () => {
   const err = $('msg-err'), text = $('msg-text').value.trim();
   const { no, action, mode } = msgCtx;
   if (mode === 'addon') {
-    if (!xPicked.length) { err.textContent = 'Pick at least one add-on.'; err.style.display = 'block'; return; }
-    const withLink = $('x-pay').checked, link = withLink ? $('msg-link').value.trim() : '';
+    const c = xChanges(o); if (!c.add.length && !c.rem.length) { err.textContent = 'Nothing changed yet: switch an add-on on or off.'; err.style.display = 'block'; return; }
+    const withLink = $('x-paybox').style.display !== 'none' && $('x-pay').checked, link = withLink ? $('msg-link').value.trim() : '';
     if (withLink && !/^https?:\/\/\S+$/i.test(link)) { err.textContent = D.hesabe ? (making ? 'The link is still being made: one moment.' : 'Create the Hesabe link first, or switch off “Send a payment link”.') : 'Paste the payment link first (it starts with https://).'; err.style.display = 'block'; return; }
     if (withLink && !D.hesabe) { try { localStorage.setItem('byfjk_paylink', link); } catch (e) {} }
     window.open('https://wa.me/' + waNum(o.whatsapp) + '?text=' + encodeURIComponent(text), '_blank');
