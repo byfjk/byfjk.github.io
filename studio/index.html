@@ -103,6 +103,8 @@
   .p-Confirmed{ background:var(--blue-bg); color:var(--blue); }
   .p-progress{ background:var(--purple-bg); color:var(--purple); } .p-Preview{ background:var(--amber-bg); color:var(--amber); }
   .p-Revision{ background:var(--red-bg); color:var(--red); } .p-Delivered{ background:var(--green-bg); color:var(--green); }
+  .p-done{ display:inline-flex; align-items:center; gap:4px; }
+  .lockednote{ display:flex; align-items:center; justify-content:center; gap:6px; margin:18px 0 4px; color:var(--muted); font-size:13.5px; text-align:center; }
   .p-New{ background:var(--green-bg); color:var(--green); } .p-Cancelled{ background:#EFEAE8; color:var(--muted); } .p-Waiting{ background:#EFEAE8; color:var(--muted); }
   .empty{ color:var(--muted); font-size:14.5px; padding:14px 16px; border:1px dashed var(--line); border-radius:16px; text-align:center; }
 
@@ -681,7 +683,7 @@ const VIEW_KEY = 'byfjk_view';
 let VIEW0 = null; try { VIEW0 = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch (e) {}
 if (VIEW0 && Date.now() - (VIEW0.at || 0) < 30 * 60 * 1000) {
   if (['today', 'orders', 'dash', 'money', 'avail', 'ann'].includes(VIEW0.tab)) tab = VIEW0.tab;
-  if (VIEW0.filter) filter = VIEW0.filter; if (VIEW0.type) type = VIEW0.type;
+  if (VIEW0.filter) filter = VIEW0.filter === 'Completed' ? 'Done' : VIEW0.filter; if (VIEW0.type) type = VIEW0.type;
 } else VIEW0 = null;
 const TYPES = [['All', 'All'], ['Fast', '⚡ Fast track'], ['Template', 'Template'], ['Custom design', 'Custom'], ['Custom logo', 'Logo'], ['Edits', 'Edits']];
 // "Edits" = orders where the customer asked for edits she still has to make
@@ -944,7 +946,7 @@ function payTag(o) {
 }
 function pill(status, o) {
   if (o && o.told === 'No' && status !== 'Cancelled') return '<span class="pill p-New">New</span>';
-  if (o && status === 'Delivered') return o.payment === 'Paid' ? '<span class="pill p-Delivered">Paid</span>' : '<span class="pill p-Revision">Pending payment</span>';
+  if (o && status === 'Delivered') return o.payment === 'Paid' ? '<span class="pill p-Delivered p-done"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Done</span>' : '<span class="pill p-Revision">Pending payment</span>';
   const cls = { 'Confirmed': 'p-Confirmed', 'In progress': 'p-progress', 'Preview sent': 'p-Preview', 'Revision': 'p-Revision',
                 'Delivered': 'p-Delivered', 'Cancelled': 'p-Cancelled', 'Waiting for info': 'p-Waiting' }[status] || 'p-Waiting';
   return `<span class="pill ${cls}">${esc(SHOW[status] || status || 'No status')}</span>`;
@@ -1419,7 +1421,7 @@ function openSheet(no) {
         : `<div><span>Estimated delivery date</span><b>${o.due ? esc(fmt(o.due, 'long')) : 'Not set'}</b></div>`}
     </div>
     ${OPEN.includes(o.status) ? `<div class="sub" id="dayLoad" style="margin:-6px 0 10px;font-size:13.5px"></div>` : ''}
-    ${o.status !== 'Cancelled' && addonsFor(o).length ? `<button type="button" class="addstrip" data-act="addaddon" data-no="${esc(o.no)}">
+    ${!['Cancelled', 'Delivered'].includes(o.status) && addonsFor(o).length ? `<button type="button" class="addstrip" data-act="addaddon" data-no="${esc(o.no)}">
       <span class="pbi" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
       <span class="pbt"><b>Edit add-ons</b><small>${(() => { const on = addonsFor(o).filter((d) => hasAddon(o, d)).map(addonLabel); return on.length ? 'On the order: ' + esc(on.join(', ')) : 'Add fast track, ' + esc(addonsFor(o).filter((d) => d.id !== 'fast').map((d) => addonLabel(d).toLowerCase()).slice(0, 2).join(', ')) + '…'; })()}</small></span>
       <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}
@@ -1443,7 +1445,8 @@ function openSheet(no) {
     <textarea class="in" id="s-note">${esc(o.notes)}</textarea>
     <button class="act soft" data-act="note" data-no="${esc(o.no)}" type="button" style="margin-top:8px">Save notes</button>
     </details>
-    ${o.status !== 'Cancelled' ? `<button class="cancel-btn" id="cancelBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>Cancel order</button>` : ''}`;
+    ${o.status === 'Delivered' ? `<p class="lockednote"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>${o.payment === 'Paid' ? 'This order is done' : 'This order is delivered'}, so it can’t be edited or cancelled.</p>` : ''}
+    ${!['Cancelled', 'Delivered'].includes(o.status) ? `<button class="cancel-btn" id="cancelBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>Cancel order</button>` : ''}`;
   $('sheet').classList.add('open'); $('shade').classList.add('open'); document.body.classList.add('locked');
   $('closeSheet').onclick = closeSheet;
   if ($('cardLang')) $('cardLang').onclick = (e) => { const b = e.target.closest('[data-lang]'); if (!b) return; setMsgLang(o.no, b.dataset.lang); openSheet(o.no); render(); };
