@@ -128,6 +128,7 @@
   .hrow .bar{ height:12px; }
   .hrow em{ font-style:normal; color:var(--muted); text-align:end; white-space:nowrap; }
   .hrow.today span{ font-weight:500; }
+  .hrow.toff span{ color:#8A6A3E; } .hrow.toff .bar{ background:repeating-linear-gradient(135deg, #F3EADB 0 6px, #EDE2CF 6px 12px); }
   .stack{ display:flex; height:14px; border-radius:8px; overflow:hidden; background:var(--blush); gap:2px; margin:2px 0 14px; }
   .stack i{ display:block; height:100%; }
   .trow{ display:grid; grid-template-columns:12px 1fr auto; gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--line); }
@@ -840,7 +841,7 @@ function booked(day) {
   D.orders.forEach((o) => {
     if (o.status === 'Cancelled' || o.status === 'Waiting for info') return;
     if (isEdits(o)) { if (o.revDue === day) p += pts('Revision round'); }
-    else if (o.fast && o.due) { const w = isWorkday(o.due) ? o.due : (o.received && isWorkday(o.received) ? o.received : ''); if (w === day) p += pts(o.service); }
+    else if (o.fast && o.due) { const ok = (d) => isWorkday(d) || (isOpenDay(d) && canPlanOn(d, o)); const w = ok(o.due) ? o.due : (o.received && ok(o.received) ? o.received : ''); if (w === day) p += pts(o.service); }
     else if (o.due === day) p += pts(o.service);
   });
   return p;
@@ -1134,7 +1135,12 @@ function renderDash() {
   const st = ST.map(([l, f]) => ({ label: l, value: D.orders.filter(f).length }));
   bars('stageRows', st, Math.max(1, ...st.map((r) => r.value)), (r) => r.value);
   $('stageRows').querySelectorAll('.hrow').forEach((el, i) => { el.style.cursor = 'pointer'; el.dataset.goFilter = st[i].label; });
-  bars('loadRows', D.days.map((d) => { const v = booked(d); return { label: d === t ? 'Today' : fmt(d, 'day'), value: v, over: v > D.perDay, cls: d === t ? 'today' : '' }; }),
+  // the coming working days, plus time-off days that still have work planned or due on them
+  const LP = plan(), lastDay = D.days.length ? D.days[D.days.length - 1] : t;
+  const loadDays = workdaysUntil(lastDay).filter((d) => d >= t && (!inTimeOff(d) || booked(d) > 0 || hasWork(d, LP)));
+  D.days.forEach((d) => { if (!loadDays.includes(d)) loadDays.push(d); }); loadDays.sort();
+  bars('loadRows', loadDays.map((d) => { const v = booked(d), off = inTimeOff(d);
+         return { label: (d === t ? 'Today' : fmt(d, 'day')) + (off ? ' · off' : ''), value: v, over: v > D.perDay, cls: (d === t ? 'today ' : '') + (off ? 'toff' : '') }; }),
        D.perDay, (r) => n1(r.value) + ' / ' + n1(D.perDay));
 }
 
