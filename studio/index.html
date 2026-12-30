@@ -224,7 +224,7 @@
   .btns{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0 4px; }
   .big-act{ width:100%; justify-content:center; min-height:52px; font-size:16px; margin-top:8px; white-space:normal; text-align:center; }
   .btns .act{ justify-content:center; width:100%; white-space:normal; text-align:center; line-height:1.25; padding:10px 12px; }
-  .seg{ display:grid; grid-template-columns:repeat(2,1fr); border:1.5px solid var(--line); border-radius:999px; overflow:hidden; background:var(--card); }
+  .seg{ display:grid; grid-auto-flow:column; grid-auto-columns:1fr; border:1.5px solid var(--line); border-radius:999px; overflow:hidden; background:var(--card); }
   .seg button{ border:none; background:none; padding:10px 0; cursor:pointer; min-height:44px; }
   .seg button.sel{ background:var(--ink); color:var(--cream); }
   .two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -794,7 +794,7 @@ const SAMPLE = (() => {
       if (pi >= 0) { const pr = Number((rows[pi].match(/[\d.]+/) || [0])[0]); rows.splice(pi, 1, ...add, 'Price: ' + (pr + extra) + ' KD'); } else rows.push(...add);
       o.details = rows.join('\n');
       if (fit.some((d) => d.id === 'fast')) { o.fast = 'Yes'; o.due = wd[1]; }
-      if (o.payment === 'Paid' && extra > 0) o.payment = 'Deposit';
+      if (o.payment === 'Paid' && extra > 0) { o.payment = 'Deposit'; const pr = Number(((o.details || '').match(/Price:\s*([\d.]+)/) || [0, 0])[1]); o.notes = (o.notes ? o.notes + '\n' : '') + 'Paid so far: ' + (pr - extra) + ' KD'; }
       if (r.link) { o.payLink = r.link; if (o.payment !== 'Deposit' && o.payment !== 'Paid') o.payment = 'Link sent'; }
       return data();
     },
@@ -907,7 +907,7 @@ const PICKED = ['In progress', 'Preview sent', 'Revision'];
 function payTag(o) {
   if (!PICKED.includes(o.status)) return '';
   if (o.payment === 'Paid') return '<span class="tag2 paid">Paid</span>';
-  if (o.payment === 'Deposit') return '<span class="tag2 pay">Deposit paid</span>';
+  if (o.payment === 'Deposit') return '<span class="tag2 pay">Partially paid</span>';
   return '<span class="tag2 pay">Unpaid</span>';
 }
 function pill(status, o) {
@@ -1220,6 +1220,10 @@ const kd1 = (v) => (Math.round(v * 10) / 10).toLocaleString('en-US', { maximumFr
 const amountOf = (o) => Number(priceOf(o)) || 0;
 const addonsOf = (o) => { const m = String(o.details || '').match(/Add-ons:([\s\S]*?)(?:\nPrice:|$)/i); let t = 0;
   if (m) (m[1].match(/\+\s*([\d.]+)\s*KD/gi) || []).forEach((x) => { t += Number(x.replace(/[^\d.]/g, '')) || 0; }); return t; };
+// What's already in: all of it when Paid; for a partly paid order, the last "Paid so far: X KD" note
+const paidPart = (o) => { const a = amountOf(o); if (o.payment === 'Paid') return a; if (o.payment !== 'Deposit') return 0;
+  const m = String(o.notes || '').match(/Paid so far:\s*([\d.]+)/gi); return m ? Math.min(a, Number(m[m.length - 1].replace(/[^\d.]/g, '')) || 0) : 0; };
+const restOf = (o) => Math.max(0, amountOf(o) - paidPart(o));
 const payState = (o) => o.payment === 'Paid' ? 'paid' : (PICKED.includes(o.status) || o.status === 'Delivered') ? 'unpaid' : 'up';
 function countUp(el, to, fmt) {
   const from = Number(el.dataset.v || 0), t0 = performance.now(), dur = 800; el.dataset.v = to;
@@ -1251,12 +1255,14 @@ function renderMoney(animate) {
   const sel = priced.filter(inP);
   const sum = (arr) => arr.reduce((n, o) => n + amountOf(o), 0);
   const by = { paid: sel.filter((o) => payState(o) === 'paid'), unpaid: sel.filter((o) => payState(o) === 'unpaid'), up: sel.filter((o) => payState(o) === 'up') };
-  const tot = sum(sel), paid = sum(by.paid), due = sum(by.unpaid), up = sum(by.up), adds = sel.reduce((n, o) => n + addonsOf(o), 0);
+  const sumP = (arr) => arr.reduce((n, o) => n + paidPart(o), 0), sumR = (arr) => arr.reduce((n, o) => n + restOf(o), 0);
+  const tot = sum(sel), paid = sumP(sel), due = sumR(by.unpaid), up = sumR(by.up), adds = sel.reduce((n, o) => n + addonsOf(o), 0);
   const go = (el, v) => animate ? countUp($(el), v, kd) : ($(el).textContent = kd(v), $(el).dataset.v = v);
   go('mTotal', tot); go('mPaid', paid); go('mDue', due); go('mUp', up); go('mAdd', adds);
   const n = (k, c) => c + ' ' + (c === 1 ? 'order' : 'orders');
   $('mTotSub').textContent = sel.length ? n('', sel.length) + ' · average ' + kd1(tot / sel.length) : 'No priced orders in this period';
-  $('mPaidN').textContent = n('', by.paid.length); $('mDueN').textContent = n('', by.unpaid.length); $('mUpN').textContent = n('', by.up.length);
+  const part = sel.filter((o) => o.payment === 'Deposit' && paidPart(o) > 0).length;
+  $('mPaidN').textContent = n('', by.paid.length) + (part ? ' + ' + part + ' partially paid' : ''); $('mDueN').textContent = n('', by.unpaid.length); $('mUpN').textContent = n('', by.up.length);
   $('mAddN').textContent = sel.filter((o) => addonsOf(o) > 0).length + ' with add-ons';
   // ring: collected, then unpaid, out of the total
   const C = 2 * Math.PI * 50, fp = tot ? paid / tot : 0, fu = tot ? due / tot : 0;
@@ -1268,7 +1274,7 @@ function renderMoney(animate) {
   const months = []; const span = mPeriod === 'year' || mPeriod === 'all' ? 12 : 6;
   for (let i = span - 1; i >= 0; i--) { const d = new Date(t.slice(0, 7) + '-15T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - i); months.push(d.toISOString().slice(0, 7)); }
   const mRows = months.map((m) => { const os = priced.filter((o) => (o.received || o.due || '').slice(0, 7) === m);
-    return { m, paid: sum(os.filter((o) => payState(o) === 'paid')), unpaid: sum(os.filter((o) => payState(o) === 'unpaid')), up: sum(os.filter((o) => payState(o) === 'up')), n: os.length }; });
+    return { m, paid: sumP(os), unpaid: sumR(os.filter((o) => payState(o) === 'unpaid')), up: sumR(os.filter((o) => payState(o) === 'up')), n: os.length }; });
   const W = 340, H = 170, L = 34, B = 22, T = 14, max = niceMax(Math.max(1, ...mRows.map((r) => r.paid + r.unpaid + r.up)));
   const bw = (W - L) / months.length, y = (v) => T + (H - T - B) * (1 - v / max), hh = (v) => (H - T - B) * v / max;
   const mon = (m) => new Date(m + '-15T12:00:00Z').toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
@@ -1290,7 +1296,7 @@ function renderMoney(animate) {
   // this month, day by day
   const dim = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7), 0)).getUTCDate();
   const days = []; for (let d = 1; d <= dim; d++) days.push(ym + '-' + String(d).padStart(2, '0'));
-  const dRows = days.map((d) => { const os = priced.filter((o) => o.received === d); return { d, v: sum(os), p: sum(os.filter((o) => payState(o) === 'paid')), n: os.length }; });
+  const dRows = days.map((d) => { const os = priced.filter((o) => o.received === d); return { d, v: sum(os), p: sumP(os), n: os.length }; });
   const dmax = niceMax(Math.max(1, ...dRows.map((r) => r.v))), DH = 140, dbw = (W - L) / dim, dy = (v) => T + (DH - T - B) * (1 - v / dmax);
   const avg = dRows.filter((r) => r.d <= t).reduce((a, r) => a + r.v, 0) / Math.max(1, Number(t.slice(8, 10)));
   $('mDaysTitle').textContent = new Date(t + 'T12:00:00Z').toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' }) + ', day by day';
@@ -1326,8 +1332,8 @@ function renderMoney(animate) {
   // waiting for payment: every picked-up order that isn't paid (any period), oldest first
   const wait = priced.filter((o) => payState(o) === 'unpaid').sort((a, b) => (a.received || '') < (b.received || '') ? -1 : 1);
   const age = (o) => { const d = Math.round((new Date(t) - new Date(o.received || t)) / 864e5); return d <= 0 ? 'today' : d === 1 ? '1 day ago' : d + ' days ago'; };
-  $('mWait').innerHTML = wait.length ? wait.map((o) => `<div class="mwait" data-open="${esc(o.no)}"><div class="t"><b>${esc(o.name)}</b><small>${esc(ID(o.no))} · ${esc(SHOW[o.status] || o.status)}</small></div><span class="age">${age(o)}</span><span class="amt">${kd(amountOf(o))}</span></div>`).join('') +
-      `<div class="mwait" style="cursor:default"><div class="t"><b>Total waiting</b></div><span class="amt" style="color:#9A5B3A">${kd(sum(wait))}</span></div>`
+  $('mWait').innerHTML = wait.length ? wait.map((o) => `<div class="mwait" data-open="${esc(o.no)}"><div class="t"><b>${esc(o.name)}</b><small>${esc(ID(o.no))} · ${esc(SHOW[o.status] || o.status)}</small></div><span class="age">${age(o)}</span><span class="amt">${kd(restOf(o))}${paidPart(o) ? `<small style="display:block;font-weight:400;font-size:11.5px;color:var(--muted)">of ${kd(amountOf(o))}</small>` : ''}</span></div>`).join('') +
+      `<div class="mwait" style="cursor:default"><div class="t"><b>Total waiting</b></div><span class="amt" style="color:#9A5B3A">${kd(sumR(wait))}</span></div>`
     : '<div class="empty">Everything picked up is paid 🤍</div>';
   const noPrice = live.filter((o) => !amountOf(o) && inP(o)).length;
   $('mNote').textContent = noPrice ? noPrice + (noPrice === 1 ? ' order has' : ' orders have') + ' no price on it, so ' + (noPrice === 1 ? 'it isn’t' : 'they aren’t') + ' counted. New orders always carry their price.' : '';
@@ -1381,14 +1387,14 @@ function openSheet(no) {
       <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}
     ${o.payment !== 'Paid' && (o.payment === 'Link sent' || o.payLink) && PICKED.concat(['Delivered']).includes(o.status) ? `<div class="paybox">
       <span class="pbi" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg></span>
-      <span class="pbt"><b>Payment link</b><small>${!o.payLink ? 'Link not saved' : o.payment === 'Deposit' ? 'Part paid · rest not paid yet' : 'Not paid yet'}</small></span>
+      <span class="pbt"><b>Payment link</b><small>${!o.payLink ? 'Link not saved' : o.payment === 'Deposit' ? 'Partially paid · rest not paid yet' : 'Not paid yet'}</small></span>
       <button type="button" class="pbb" data-act="resendpay" data-no="${esc(o.no)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>${o.payLink ? 'Resend' : 'Make & send'}</button>
       ${o.payLink ? `<button type="button" class="pbb" data-act="copylink" data-no="${esc(o.no)}" aria-label="Copy payment link"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copy</button>` : ''}</div>` : ''}
     ${primary ? (step.action === 'reply' ? primary : primary.replace('class="act', 'class="act big-act')) : ''}
     ${chat ? `<a class="act soft big-act" href="${esc(chat)}" target="_blank" rel="noopener">Message customer</a>` : ''}
     ${chat ? `<div class="lrow"><span>WhatsApp messages in</span>${langSeg(o, 'cardLang')}</div>` : ''}
     <label class="l">Payment</label>
-    <div class="seg">${[['unpaid', 'Not paid'], ['paid', 'Paid']].map(([a, l]) => `<button type="button" data-act="${a}" data-no="${esc(o.no)}" class="${(o.payment === 'Paid' ? 'Paid' : 'Not paid') === l ? 'sel' : ''}">${l}</button>`).join('')}</div>
+    <div class="seg">${[['unpaid', 'Not paid'], ['deposit', 'Partially paid'], ['paid', 'Paid']].map(([a, l]) => `<button type="button" data-act="${a}" data-no="${esc(o.no)}" class="${(o.payment === 'Paid' ? 'Paid' : o.payment === 'Deposit' ? 'Partially paid' : 'Not paid') === l ? 'sel' : ''}">${l}</button>`).join('')}</div>
 
     <label class="l">Order details</label>
     <div class="details">${linkify(o.details) || '<span style="color:var(--muted)">No details</span>'}</div>
@@ -1449,6 +1455,7 @@ function applyLocal(o, action, value) {
   if (action === 'startpay') { o.status = 'In progress'; if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = value; }
   if (action === 'paylink') { if (o.payment !== 'Paid' && o.payment !== 'Deposit') o.payment = 'Link sent'; o.payLink = value; }
   if (action === 'paid') o.payment = 'Paid';
+  if (action === 'deposit') o.payment = 'Deposit';
   if (action === 'unpaid') o.payment = 'Not paid';
   if (action === 'date') o.due = value;
   if (action === 'note') o.notes = value;
@@ -1461,7 +1468,7 @@ function act(action, no, given) {
   if (action === 'date') { value = $('s-date').value; if (!value) return toast('Pick a date first', 'err'); }
   if (action === 'note') value = $('s-note').value;
   const doneMsg = { startpay: 'Picked up · payment link sent', paylink: 'Payment link sent again', told: 'Order accepted', confirm: 'Moved to backlog', start: 'Picked up', preview: 'Sent to customer', revision: 'Edits added to backlog',
-                    delivered: 'Delivered · pending payment', remind: 'Reminder sent', cancel: 'Order cancelled', paid: 'Marked as paid', unpaid: 'Marked as not paid', date: 'Delivery date updated', note: 'Notes saved', waiting: 'Moved to missing details' };
+                    delivered: 'Delivered · pending payment', remind: 'Reminder sent', deposit: 'Marked as partially paid', cancel: 'Order cancelled', paid: 'Marked as paid', unpaid: 'Marked as not paid', date: 'Delivery date updated', note: 'Notes saved', waiting: 'Moved to missing details' };
   // A status or payment change closes the order; notes and date edits keep it open
   if (action !== 'note' && action !== 'date' && action !== 'remind') closeSheet();
   applyLocal(o, action, value); render(); toast(doneMsg[action] || 'Saved');
@@ -1846,7 +1853,7 @@ function drawAddon(changed) {
   $('x-sum').innerHTML = extra ? `<span>Add-ons <b>+${extra} KD</b></span>${price ? `<span>New total <b>${price + extra} KD</b></span>` : ''}` : '<span>Pick what the customer asked for.</span>';
   const linkAmt = paidish ? extra : (price ? price + extra : extra);
   if ($('msg-linkhint')) $('msg-linkhint').textContent = !extra ? '' : paidish
-    ? `The order is already ${o.payment === 'Paid' ? 'paid' : 'partly paid'}, so this link is for the add-ons only (${extra} KD).`
+    ? `The order is already ${o.payment === 'Paid' ? 'paid' : 'partially paid'}, so this link is for the add-ons only (${extra} KD).`
     : `The order isn’t paid yet, so this link is for the full new total (${linkAmt} KD). It replaces the earlier link: tell the customer to use this one.`;
   if (D.hesabe && $('msg-amt') && !$('msg-amt').dataset.touched) {
     const was = $('msg-amt').value; $('msg-amt').value = extra ? linkAmt : '';
@@ -1865,7 +1872,7 @@ function addAddonsNow(o, link) {
   if (pi >= 0) { const pr = Number((rows[pi].match(/[\d.]+/) || [0])[0]); rows.splice(pi, 1, ...add, 'Price: ' + (pr + extra) + ' KD'); } else rows.push(...add);
   o.details = rows.join('\n');
   if (picked.some((p) => p.id === 'fast')) o.fast = 'Yes';
-  if (o.payment === 'Paid' && extra > 0) o.payment = 'Deposit';
+  if (o.payment === 'Paid' && extra > 0) { o.payment = 'Deposit'; o.notes = (o.notes ? o.notes + '\n' : '') + 'Paid so far: ' + (amountOf(o) - extra) + ' KD'; }
   if (link) { o.payLink = link; if (o.payment !== 'Deposit' && o.payment !== 'Paid') o.payment = 'Link sent'; }
   render(); toast(link ? 'Add-on added · payment link sent' : 'Add-on added');
   pending++; $('refresh').classList.add('spin');
