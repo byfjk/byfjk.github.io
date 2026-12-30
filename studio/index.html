@@ -806,7 +806,8 @@ const SAMPLE = (() => {
     orders.push(mk(1100 + i, nm + ' ' + 'ABDFHKMS'[i % 8] + '.', svc, 'Delivered', past(back - 3), { received: past(back), firstSent: past(back - 2), payment: i % 9 === 4 ? 'Not paid' : 'Paid' }));
   });
   for (let i = 0; i < 9; i++) orders.push(mk(1130 + i, ['Ruba', 'Alia', 'Maha', 'Sara', 'Hessa', 'Noor', 'Reem', 'Dana', 'Hala'][i] + ' Q.', ['Template', 'Custom logo', 'Template'][i % 3], 'Delivered', past(i + 1), { received: past(i + 2), firstSent: past(i + 1), payment: i === 3 ? 'Not paid' : 'Paid' }));
-  const data = () => ({ today, perDay: 6.4, points: { 'Template': 1, 'Custom design': 4, 'Custom logo': 4, 'Revision round': 0.5 },
+  let samplePlan = null;
+  const data = () => ({ today, planLock: samplePlan, perDay: 6.4, points: { 'Template': 1, 'Custom design': 4, 'Custom logo': 4, 'Revision round': 0.5 },
     days: wd.slice(0, 10), pattern: '0000110', blocked: JSON.parse(JSON.stringify(sampleOff)), announcements: JSON.parse(JSON.stringify(sampleAnn)),
     next: { 'Template': wd[2], 'Custom design': wd[5], 'Custom logo': wd[5] }, hesabe: true,
     prices: { 'Custom design': 25, 'Template': 10, 'Custom logo': 5 },
@@ -821,6 +822,7 @@ const SAMPLE = (() => {
     moveOrders: (r) => { r.moves.forEach((m) => { const o = orders.find((x) => x.no === m.no); if (o) { if (m.edits) o.revDue = m.date; else o.due = m.date; } }); return data(); },
     saveAnnouncements: (r) => { sampleAnn = r.list; return data(); },
     getStudioData: data,
+    lockPlan: (r) => { if (!samplePlan || samplePlan.date !== r.date || r.force) samplePlan = { date: r.date, nos: r.nos }; return samplePlan; },
     editAddons: (r) => {
       const o = orders.find((x) => String(x.no) === String(r.no)); if (!o) throw new Error('Order not found');
       const defs = data().addons, [y, m, dd] = today.split('-'), when = `${dd}/${m}/${y}`;
@@ -1100,6 +1102,16 @@ function workdaysUntil(end) {
   return out;
 }
 // Weekly days off (e.g. the weekend) that still have work to do or submit on them (delivered orders don't count)
+let planSaving = '';
+function savePlanLock(date, nos, force) {
+  D.planLock = { date, nos };                                // straight away on this device
+  if (planSaving === date && !force) return; planSaving = date;
+  try { Object.keys(localStorage).filter((k) => k.indexOf('byfjk_plan_') === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) {}   // old per-device plans
+  call('lockPlan', { pass, date, nos, force: !!force }).then((r) => {
+    planSaving = '';
+    if (r && r.date === date && JSON.stringify(r.nos) !== JSON.stringify(D.planLock && D.planLock.nos)) { D.planLock = r; render(); }   // another device fixed it first
+  }).catch(() => { planSaving = ''; });
+}
 function closedDaysWithWork(end, P) {
   const out = []; let d = D.today;
   while (d <= end && out.length < 400) { if (!isOpenDay(d) && hasWork(d, P)) out.push(d); d = addDays(d, 1); }
@@ -1150,13 +1162,10 @@ function renderToday() {
   // more orders into today: those show under "Get ahead", folded. Fast track and anything due today still join.
   let ahead = [], lockedToday = null;
   if (workDay === t) {
-    const KEY = 'byfjk_plan_' + t;
-    let locked = null; try { locked = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    // the day's plan is kept on the server, so every device shows the same list
     const all = ((P.byDay[t]) || []).filter((p) => p.o.told !== 'No').map((p) => String(p.o.no));
-    if (!locked) {
-      locked = all; try { localStorage.setItem(KEY, JSON.stringify(locked));
-        Object.keys(localStorage).filter((k) => k.indexOf('byfjk_plan_') === 0 && k !== KEY).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
-    }
+    let locked = D.planLock && D.planLock.date === t ? D.planLock.nos : null;
+    if (!locked) { locked = all; savePlanLock(t, all, false); }
     lockedToday = locked;
     const keep = (o) => locked.includes(String(o.no)) || fastOpen(o) || (dueOf(o) && dueOf(o) <= t);
     // today's list: what was fixed this morning and is still open (even if the planner moved it), plus fast track
@@ -1174,7 +1183,7 @@ function renderToday() {
   $('h-work').innerHTML = (isToday ? 'Today’s plan' : 'Plan for ' + esc(short)) + (total ? ' <b class="count">· ' + total + '</b>' : '');
   $('hint-work').textContent = inTimeOff(day) ? 'Time off: nothing new is added. What was already planned stays as it was, unless you move it.'
     : !working && !isToday ? 'Day off. Nothing is planned for this day.'
-    : isToday ? (due.length ? '“Submit today” goes to the customer today. The rest keeps you on time.' : 'Planned for today so every order is ready on its due date.')
+    : isToday ? '' + (due.length ? '“Submit today” goes to the customer today. The rest keeps you on time.' : 'Planned for today so every order is ready on its due date.')
     : 'The plan as it stands now. It shifts as orders come in or move.';
   const allDone = isToday && workDay === t && !due.length && !work.length && (lockedToday || []).length > 0;
   const early = (o) => { const n = Math.round((new Date(dueOf(o) + 'T12:00:00Z') - new Date(t + 'T12:00:00Z')) / 864e5); return n <= 0 ? '' : n === 1 ? '1 day early' : n + ' days early'; };
