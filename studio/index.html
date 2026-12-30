@@ -1069,10 +1069,10 @@ function workdaysUntil(end) {
   while (d <= end && out.length < 400) { if (isOpenDay(d)) out.push(d); d = addDays(d, 1); }
   return out;
 }
-// Weekly days off (e.g. the weekend) that still have an order due or work planned on them
+// Weekly days off (e.g. the weekend) that still have work to do or submit on them (delivered orders don't count)
 function closedDaysWithWork(end, P) {
   const out = []; let d = D.today;
-  while (d <= end && out.length < 400) { if (!isOpenDay(d) && (hasWork(d, P) || booked(d) > 0)) out.push(d); d = addDays(d, 1); }
+  while (d <= end && out.length < 400) { if (!isOpenDay(d) && hasWork(d, P)) out.push(d); d = addDays(d, 1); }
   return out;
 }
 let viewDay = null; // null = today
@@ -1177,7 +1177,7 @@ function renderDash() {
   $('stageRows').querySelectorAll('.hrow').forEach((el, i) => { el.style.cursor = 'pointer'; el.dataset.goFilter = st[i].label; });
   // the coming working days, plus time-off days that still have work planned or due on them
   const LP = plan(), lastDay = D.days.length ? D.days[D.days.length - 1] : t;
-  const loadDays = workdaysUntil(lastDay).filter((d) => d >= t && (!inTimeOff(d) || booked(d) > 0 || hasWork(d, LP)));
+  const loadDays = workdaysUntil(lastDay).filter((d) => d >= t && (!inTimeOff(d) || hasWork(d, LP)));
   D.days.forEach((d) => { if (!loadDays.includes(d)) loadDays.push(d); });
   closedDaysWithWork(lastDay, LP).forEach((d) => { if (!loadDays.includes(d)) loadDays.push(d); }); loadDays.sort();
   bars('loadRows', loadDays.map((d) => { const v = booked(d), off = inTimeOff(d) || !isOpenDay(d);
