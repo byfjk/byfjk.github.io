@@ -513,6 +513,7 @@
         <input class="in" id="pass" type="password" autocomplete="current-password" inputmode="text" style="text-align:center;font-size:20px;letter-spacing:4px">
         <button class="big" id="unlock" type="button">Open studio</button>
         <div class="err" id="passErr"></div>
+        <p class="sub" id="verTag" style="margin-top:14px;font-size:12px"></p>
       </div>
     </section>
 
@@ -714,8 +715,11 @@
 const PAYMENT_LINK = '';
 // Her page for sending previews with the picture (the share menu is blocked inside Google's frame)
 const SEND_PAGE = 'https://byfjk.github.io/send/';
+// shown on the passcode screen and the Dashboard, so she can check every device has the latest Studio
+const STUDIO_VERSION = '1 Jan · v3';
 {
 const SERVICES = ['Template', 'Custom design', 'Custom logo'];
+if (document.getElementById('verTag')) document.getElementById('verTag').textContent = 'Studio ' + STUDIO_VERSION;
 const AR_SVC = { 'Template': 'قالب جاهز', 'Custom design': 'تصميم خاص', 'Custom logo': 'شعار خاص', 'Video': 'فيديو' };
 // Friendly names on screen; the sheet keeps its own status words
 const SHOW = { 'Waiting for info': 'Missing details', 'Confirmed': 'New', 'In progress': 'In progress', 'Preview sent': 'Awaiting feedback',
@@ -1390,7 +1394,7 @@ function renderDash() {
   const fastTile = fastNow.length ? `<div class="kpi fastk" id="fastTile"><span>⚡ Fast track open · next due ${esc(fastNow[0].due === t ? 'today' : fastNow[0].due === addDays(t, 1) ? 'tomorrow' : fmt(fastNow[0].due))}</span><b>${fastNow.length}</b></div>` : '';
   $('kpis').innerHTML = fastTile + K.map((k) => `<div class="kpi ${k[2] ? 'alert' : ''}"><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join('');
   if ($('fastTile')) $('fastTile').onclick = () => { type = 'Fast'; filter = 'All'; renderSeg(); renderToday(); renderOrders(); go('orders'); };
-  $('dashSub').textContent = 'As of ' + fmt(t, 'long') + ' · capacity ' + n1(D.perDay) + ' points a day';
+  $('dashSub').textContent = 'As of ' + fmt(t, 'long') + ' · capacity ' + n1(D.perDay) + ' points a day · Studio ' + STUDIO_VERSION;
   renderTracking();
   const isNew = (o) => o.told === 'No' && o.status !== 'Cancelled';
   const SS = STAGES(isNew);
