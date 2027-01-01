@@ -152,6 +152,37 @@
   .rfbox > div{ display:flex; justify-content:space-between; gap:12px; padding:8px 0; font-size:14px; }
   .rfbox > div + div{ border-top:1px solid var(--line); }
   .rfbox .rftot b{ font-size:16px; }
+  /* store settings */
+  #v-store h2, #v-store .sgh h2{ font-size:17px; margin:0; font-weight:600; }
+  .sgh{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:26px 0 10px; }
+  .sgh .addpill{ margin-top:0; padding:8px 14px; font-size:14px; }
+  .strow{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 14px; cursor:pointer; font:inherit; color:var(--ink); }
+  .strow .t{ flex:1; min-width:0; } .strow b{ display:block; font-weight:500; font-size:15.5px; } .strow small{ display:block; color:var(--muted); font-size:13px; margin-top:2px; line-height:1.4; }
+  .strow .sttog{ flex:none; gap:0; }
+  .strow .chev{ color:var(--muted); font-size:22px; line-height:1; }
+  .strow .pr{ font-weight:600; font-size:15px; white-space:nowrap; }
+  .strow.off .t, .strow.off .pr{ opacity:.55; }
+  .strow .sic{ flex:none; width:36px; height:36px; border-radius:50%; background:var(--blush, #F4EDE8); display:flex; align-items:center; justify-content:center; color:var(--ink); }
+  .stpill{ display:inline-block; font-size:11.5px; font-weight:600; border-radius:999px; padding:2px 8px; margin-left:6px; vertical-align:2px; background:#EDEAE4; color:var(--muted); }
+  .stpill.on{ background:var(--green-bg); color:var(--green); }
+  .stcard{ padding:14px; }
+  .daychips{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:8px; }
+  .daychips button{ border:1px solid var(--line); background:var(--card); border-radius:12px; padding:10px 0; font:inherit; font-size:13.5px; color:var(--muted); cursor:pointer; }
+  .daychips button.on{ background:var(--ink); color:var(--cream); border-color:var(--ink); }
+  .stnum{ display:flex; align-items:center; gap:8px; } .stnum .in{ flex:1; min-width:0; max-width:120px; } .stnum span{ flex:none; color:var(--muted); font-size:13.5px; }
+  .sthint{ color:var(--muted); font-size:13px; margin:6px 0 0; line-height:1.45; }
+  .stsec{ margin-top:22px; padding-top:16px; border-top:1px solid var(--line); }
+  .stsec > b{ display:block; font-size:15.5px; font-weight:600; margin-bottom:2px; }
+  .pgrid{ display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .prow{ display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:14px; padding:8px 10px 8px 12px; background:var(--card); }
+  .prow .switch{ flex:1; min-width:0; font-size:14.5px; }
+  .prow .amt{ flex:none; width:108px; display:flex; align-items:center; gap:6px; } .prow .amt .in{ padding:8px 10px; } .prow .amt span{ color:var(--muted); font-size:13px; }
+  .prow.no .amt{ visibility:hidden; }
+  .fchips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .fchips button{ border:1px solid var(--line); background:var(--card); border-radius:999px; padding:8px 13px; font:inherit; font-size:14px; cursor:pointer; color:var(--ink); }
+  .fchips button.on{ background:var(--ink); color:var(--cream); border-color:var(--ink); }
+  .two3{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .lockednote.left{ justify-content:flex-start; text-align:left; }
   .lockednote{ display:flex; align-items:center; justify-content:center; gap:6px; margin:18px 0 4px; color:var(--muted); font-size:13.5px; text-align:center; }
   .p-New{ background:var(--green-bg); color:var(--green); } .p-Cancelled{ background:#EFEAE8; color:var(--muted); } .p-Waiting{ background:#EFEAE8; color:var(--muted); }
   .empty{ color:var(--muted); font-size:14.5px; padding:14px 16px; border:1px dashed var(--line); border-radius:16px; text-align:center; }
@@ -478,11 +509,8 @@
     <div class="brand" id="brandHome" role="link" tabindex="0" aria-label="Go to Focus"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAB4AHgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD31vMP3Y1ZWJwetEaOPlZCAOQR9OlJG2SMLjcP1oXd/rVkdSDgg1gajo+GPz/Ix4VhjFOVAJcZOO/GKY2yUMMkEc49aWOPK5Eh3AY+lAE+AJN0Tjdjo1RuzBkZOGJ6E03LAgq+5kPTPUVAok35LMhU5U54NAFgzbMI3PPp2p6tGzrtDIc8Y6VXLvvJWUlcdRzRGxnjz5pXJwPrQBLIzD5cbckk5HNOMzyJsZQMcZxxTGL42M6ljwSf502JnkOJMLkYJxnmgCV+ExIihvXnketNdIxEfkU4HBUUbpfuEqyj0oIdDlCpAGcE/pQA19oCA/MOobH6U4kBdpT5cgg46U8Heq7Ru284PamRzeUSu0ENyuexoAjL+XlT5br6jriipmfehIVNjdBjkUUAQGRc8bxk4I9KeVBXdHIXHQr0I96SRiWBbaR7Co2VTgI3zdOnFAEkcieWodTvJ54xmmMqkkozq3908Z+lOiM8e0b8dQfSlfz2dMhGGOeOtAC+crMI3BLdA3SklXG0DKupyDT3ikEQLYb3A5FSQWd3McttSIDBc8CgCs3yg5wQePl4wantbJpkKBHO/uBwtR3eraTpWU3C8nY/6tRnn6VXkv8AXtTiAQR6fAOCFAL4+nantuGpfuY7DSkMmoXkYGOQBljWf/wk+nMQthp894pGDI/yj9abb6TaQnz5Va4lz8zSHd+OKsY+UBFjYKcFccmlcLDVuZrkGRrVbQoMbQ+7PvU6ynZu5JAyARkEU0AbCoQAjpg81Ekky8DYV7e3tQBK5ZpFdRs3DJx60FjIoJkXHPAHIoVpJUD7VDA8bTwDSOxkOWVQ460AICFk/wBaVLHoelFNTdvw+w9wSDkUUASGJfJyz4GcHBqNo0jICylv9petSNIkce/njqDyKaJlVtqjI9u1ADVCyKX8xsAY69DTrWzkuXwjbsc7fSlTMbbl+6RkqRUF5rLNFJY29heQs45kjjHze9Aa9C3canYaMRGXe7u24WFPmANUrmLWtXf/AEyY2ULfdgXh8fXtUuj6fbaTDJcskjMq7jJJyxb61X065+3GS6uDLmZiU3HIUDpincSWo+30iC1XbCio56lhyfxq0rSRPlwGBHIPUUSEox+Z2Dc4wDn3ovdQtLaSK0Mcst3IuSU4CD1NIq4hyyk7sY7Y4qSe4TTrKS7ESPL0QMM0wK2cElgTx6GqurSpJqEFkqf6v94Rk9B/9egCwFlZFfgOeWGadPETAEBUOeRTvO3sqsrDPeo5CjYDBsdRj1oAakcqqSSAejY9alJzHiTJ7BuuKasqnIIJ3D73Xp6imKYgWD8Dkcd6BEnkN3ZQAOaKTuQvzYXaR6iigBg3gl4hwPvD1FSbjIweNApxgigWrIpdHXIGcHuM0gePaMsQ2eG7UAOiSaNco2V7qTyKVJG8w8EY6Y7GowpO4q53fSp7WHz5gGwqgZLdgRQF7FXXLnfbQ2iHbLOwVh6ep/KphEkUSRA7NoAXjAOKbd2tu9813eXsEEca7QC3P1ApIr6zutqW6zzRjrLINqn0xmmCZZAQbpZ3ZYYlOdp55qjpltBIst1Es7mXJDSnLkelW9QtLi4tY7SAKvnEeY2eFXvmoW1iDT2FjpURu7lBsLn7kdArl6GzeFTLMwQZ3LuOCfwrN02A6hdXl7JKsaKdgkZRgAURafcLvvb65kuJ5OQc4VB6AUi3tnqFudMgRlgTg443E9we9LQNSVb63uJj9j8xox8okYYVj3xViPdPiMIsm725BqWHS2ijESosNugHLHgCqFzf+bvs9F6NxPdf3fZaYX7EjNFHMY4Z0uHj4lCfwn0zTQFYEmMle/Xim2FibGAJCeerE/xH1NSb5GZgflIHOBwfekMFJhkDRANjH3u4opCjFVlgkUuf4emaKAERShCISMDIwc5pcRlVDqcMCwx6+lODtH0wxySM54pFfeyq+AOccYwaBklolsVkluHxGvOAfmNVjrdxPbyzfZfstgAQpPDMR6029NxDPDNESY84YY6iotavZLkW9oiIqzMFcDrx1NFybEWn6XDLCLq5jMk8vzAvn5R2A/CtyCwjhjFxO5WFB0I+9SM0dlb/AGqYqsEQG1R/EewFY+r6leagY7XY0LS8uAP9XH7+lGw9yOS5n1uWRIJWitAxBdchpB6L7VetbOK2QQpG0aqTyOvTvToUjghRIlXYnGB+tSeUZc8hD1APNAynrTF2gsLWQl5RgsG5UdzTZtLQWsSRtJbND8qPjp9fWltbRLJmkjQlpeCWbOfp6VeWVgSAAAeoPI9jQBmDT57tQl7qlxNEBjyk+VfxNXbcQ2h8hFaNANuB0qXmXJ2Y5xhTUT/Id+xs/wB096BEuFcExyhyvABNRgCUFT8pUYPNMjk/ebmiI9gPyoKg/P5bAt1PTFADxCnC8BlOcDvRQJ4zhTFyDwwooAklKEHa429Ru6iokLjhgoX1FPZhICQisD6UikAHMZHOME8CgBWQLEXMqrF/F7e9U7a3a/1h5klQxxL5YI9+p/Krs0JkRt0a4ZcMAe1QxWQt7PFi0cTgH5T0zQMNTm8m4W4u8fZrYbYIV5Mz9jj0qvZwSR+ZcTSqbqY7myOPZfwpIdLuFuVuryXz5UHyD+FPpV4srNtaIjI3A9s0CshyIrsxBUNwRt9e9OOd+6MgNnpnBBqIRQsAShjfHDbuvtThJG+EZAVJ++OcUALPkOFLoDjIB7mozukHRVPsaRiHl2DIC+mDQzkjJCkA84PNACr5qbfMbAJ6g9KfNJM2eVU49eDStsYbCx2kd+2ajZTCBtBdPqD+FADwk7RgYVsr1B5qGQyBtjLwR07ipIxE+fvqD2JpGGJcxMduMDnODQA3cjDKgAkZyT0op8gWX/lkUY9cHHNFACq0bkAbY2J59BUvkLJku6qehxVcokjcsocHHrmnDAO19gGfvKetAD0DRlvmAZePqKe6kMGTGQMkYzuqKXAG12z77u1KSqugcjj+P1FADwzbQoADY9McUmGQbHVDuBwQcUM0bMBuQnqD3A9Kc2SQBIGQ9OxFAEISXIyVIbjJPQ09zIuB5QKH06giiaF0YDcrBs4OcU9RhHDZZcgHDUAVjE/mM4TBPHXpSkOibjDkjr9KleKN0wGOe4btQ8bqjKuMDnBOcigCGISgO3JVeQD6elTbjGSRGdp54GakUEqWUAjGCG9KRnjMWVQg/nQBB5iiQHy2AP607yyoLRIW2np6UqMrqU4z15OaRDjcWBV+mA3HPQ0AIgLljtZd3YjiigmUMUMv9KKAJvJQL8xTcOOT2qA2m0AMpKqcEjkYNFFACxjbmJl6dCTkUhjWIlW4H8LZ4NFFAC5QEjKknoR2pztGcOibg3DAcc0UUAP2xiNWaMqM4Oe1KyEEMEXHRhjGRRRQA2SNkYlFztIPXqKeyk7T5ZIHOR1IoooAb5QIfZw2cgUgDbiAuc84FFFADWKBvmhK56kDGDUqpG2Q6FjtI47jtRRQBCUifaG8xWHQ+oooooGf/9k=" alt="">by.fjk<span>Studio</span></div>
     <div class="top-acts">
     <button class="icon-btn fab" id="fab" type="button" aria-label="New order" title="New order"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="icon-btn" id="availBtn" aria-label="Time off" title="Time off">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3M16 3v4M21 14V7.5A2.5 2.5 0 0 0 18.5 5H10"/><path d="M5.6 5.4A2.5 2.5 0 0 0 3 7.5v11A2.5 2.5 0 0 0 5.5 21h13a2.5 2.5 0 0 0 1.6-.6"/><path d="M3 10h7M15 10h6"/><path d="M2 2l20 20"/></svg>
-    </button>
-    <button class="icon-btn" id="annBtn" aria-label="Announcements" title="Announcements">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4a1 1 0 0 0 1 1h2l10 5V4L6 9H4a1 1 0 0 0-1 1z"/><path d="M19.5 9a4 4 0 0 1 0 6"/><path d="M7 15l1.5 5"/></svg>
+    <button class="icon-btn" id="storeBtn" aria-label="Store settings" title="Store settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l4.4-4.4A2 2 0 0 1 7.8 2h8.4a2 2 0 0 1 1.4.6L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-2-.9 2.7 2.7 0 0 1-2 .9 2.7 2.7 0 0 1-2-.9 2.7 2.7 0 0 1-2 .9 2.7 2.7 0 0 1-2-.9 2.7 2.7 0 0 1-2 .9 2.7 2.7 0 0 1-2-.9A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></svg>
     </button>
     <button class="icon-btn" id="refresh" aria-label="Refresh">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
@@ -595,12 +623,24 @@
     </section>
 
     <!-- ADD -->
-    <section class="view" id="v-avail">
+    <section class="view" id="v-store">
       <button class="danger" data-home type="button" style="color:var(--rose-d);padding:0 0 6px">‹ Back</button>
-      <div class="headrow"><h1>Time off</h1><button class="addpill" id="offNew" type="button">+ Add</button></div>
-      <p class="sub">No new orders are booked on these days. You choose for each time off whether fast track stays open.</p>
+      <h1>Store settings</h1>
+      <p class="sub">What customers can order, your prices, and when you work. Changes show on the order page straight away.</p>
+      <div class="sgh"><h2>Order types</h2><button class="addpill" id="stNewP" type="button">+ New</button></div>
+      <div class="list" id="stProducts"></div>
+      <div class="sgh"><h2>Add-ons</h2><button class="addpill" id="stNewA" type="button">+ New</button></div>
+      <div class="list" id="stAddons"></div>
+      <div class="sgh"><h2>Working days &amp; capacity</h2></div>
+      <div class="card stcard" id="stSched"></div>
+      <div class="sgh"><h2>Time off</h2><button class="addpill" id="offNew" type="button">+ Add</button></div>
+      <p class="sthint" style="margin:-4px 0 10px">No new orders are booked on these days. You choose for each time off whether fast track stays open.</p>
       <div class="list" id="offList"></div>
+      <div class="sgh"><h2>Announcements</h2><button class="addpill" id="annNew" type="button">+ Add</button></div>
+      <p class="sthint" style="margin:-4px 0 10px">Notes shown at the top of the order page, during the dates you choose.</p>
+      <div class="list" id="annList"></div>
     </section>
+
 
     <div id="offForm" style="display:none">
         <div class="two">
@@ -616,16 +656,11 @@
         </div>
         <label class="switch" style="margin-top:16px"><input type="checkbox" id="off-fast"><span></span><b>Accept fast track during this time off</b></label>
         <p class="hint" id="off-fasthint" style="margin:6px 0 0"></p>
+        <div class="pgrid" id="off-fastby"></div>
         <label class="switch" id="off-annwrap" style="margin-top:16px"><input type="checkbox" id="off-ann"><span></span><b>Also post an announcement</b></label>
         <div id="slot-off"></div>
     </div>
 
-    <section class="view" id="v-ann">
-      <button class="danger" data-home type="button" style="color:var(--rose-d);padding:0 0 6px">‹ Back</button>
-      <div class="headrow"><h1>Announcements</h1><button class="addpill" id="annNew" type="button">+ Add</button></div>
-      <p class="sub">Notes shown at the top of the order page, during the dates you choose.</p>
-      <div class="list" id="annList"></div>
-    </section>
 
     <div id="annForm" style="display:none">
       <label class="l" for="an-en">English</label>
@@ -701,6 +736,8 @@
     <div class="err" id="off-err"></div><div class="err" id="an-err"></div>
     <button class="big" id="off-add" type="button">Add time off</button>
     <button class="big" id="an-publish" type="button">Publish to order page</button>
+    <div class="err" id="st-err"></div>
+    <button class="big" id="st-save" type="button">Save</button>
     <div class="err" id="msg-err"></div>
     <button class="big wa-btn" id="msg-send" type="button">Send on WhatsApp</button>
     <button class="linkbtn" id="msg-alt" type="button"></button>
@@ -716,9 +753,19 @@ const PAYMENT_LINK = '';
 // Her page for sending previews with the picture (the share menu is blocked inside Google's frame)
 const SEND_PAGE = 'https://byfjk.github.io/send/';
 // shown on the passcode screen and the Dashboard, so she can check every device has the latest Studio
-const STUDIO_VERSION = '1 Jan · v3';
+const STUDIO_VERSION = '1 Jan · v7';
 {
-const SERVICES = ['Template', 'Custom design', 'Custom logo'];
+// order types come from Store settings (gear icon); these three are used until the sheet answers
+const svcList = () => (D && D.store && D.store.products ? D.store.products.map((p) => p.id) : ['Template', 'Custom design', 'Custom logo']);
+const productOf = (s) => (D && D.store && D.store.products || []).find((p) => p.id === s) || null;
+// an add-on's price for one order type (each order type can have its own)
+const adP = (d, svc) => {
+  if (d && d.id === 'fast' && D && D.today) {   // during a time off, fast track can have its own price
+    const tm = addDays(D.today, 1), r = ((D && D.blocked) || []).find((x) => (D.today >= x.from && D.today <= x.to) || (tm >= x.from && tm <= x.to));
+    if (r && r.fastBy && r.fastBy[svc] != null) return Number(r.fastBy[svc]) || 0;
+  }
+  return d && d.prices && d.prices[svc] != null ? Number(d.prices[svc]) : Number(d && d.price) || 0;
+};
 if (document.getElementById('verTag')) document.getElementById('verTag').textContent = 'Studio ' + STUDIO_VERSION;
 const AR_SVC = { 'Template': 'قالب جاهز', 'Custom design': 'تصميم خاص', 'Custom logo': 'شعار خاص', 'Video': 'فيديو' };
 // Friendly names on screen; the sheet keeps its own status words
@@ -729,7 +776,7 @@ const OPEN = ['Waiting for info', 'Confirmed', 'In progress', 'Preview sent', 'R
 // ---------- preview rounds ----------
 // every order includes 3 previews; each "Extra preview rounds" add-on (5 KD) adds 3 more
 const PV = () => (D && D.previews) || { included: 3, perExtra: 3, cancelFee: 0.25 };
-const roundsPrice = () => ((((D && D.addons) || []).find((a) => a.id === 'rounds')) || { price: 5 }).price;
+const roundsPrice = (o) => adP((((D && D.addons) || []).find((a) => a.id === 'rounds')) || { price: 5 }, o && o.service);
 const previewNo = (o) => (Number(o.revisions) || 0) + 1;                     // the preview being made / with the customer
 const previewsAllowed = (o) => PV().included + ((typeof addonsOn === 'function' ? (addonsOn(o).rounds || {}).qty : 0) || 0) * PV().perExtra;
 const isLastPreview = (o) => previewNo(o) >= previewsAllowed(o);
@@ -748,10 +795,12 @@ let D = null, tab = 'today', filter = 'All', type = 'All', busy = false;
 const VIEW_KEY = 'byfjk_view';
 let VIEW0 = null; try { VIEW0 = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch (e) {}
 if (VIEW0 && Date.now() - (VIEW0.at || 0) < 30 * 60 * 1000) {
-  if (['today', 'orders', 'dash', 'money', 'avail', 'ann'].includes(VIEW0.tab)) tab = VIEW0.tab;
+  if (['avail', 'ann'].includes(VIEW0.tab)) VIEW0.tab = 'store';   // time off and announcements now live in Store settings
+  if (['today', 'orders', 'dash', 'money', 'store'].includes(VIEW0.tab)) tab = VIEW0.tab;
   if (VIEW0.filter) filter = VIEW0.filter === 'Completed' ? 'Done' : VIEW0.filter; if (VIEW0.type) type = VIEW0.type;
 } else VIEW0 = null;
-const TYPES = [['All', 'All'], ['Fast', '⚡ Fast track'], ['Template', 'Template'], ['Custom design', 'Custom'], ['Custom logo', 'Logo'], ['Edits', 'Edits']];
+const SHORT = { 'Template': 'Template', 'Custom design': 'Custom', 'Custom logo': 'Logo' };
+const TYPES = () => [['All', 'All'], ['Fast', '⚡ Fast track']].concat(svcList().map((s) => [s, SHORT[s] || (productOf(s) || {}).en || s])).concat([['Edits', 'Edits']]);
 // "Edits" = orders where the customer asked for edits she still has to make
 const ofType = (o) => type === 'All' || (type === 'Edits' ? isEdits(o) : type === 'Fast' ? fastOpen(o) : o.service === type);
 // Fast track: due within 24 hours, any day of the week
@@ -774,7 +823,7 @@ function STAGES(isNew) {
 }
 function renderSeg() {
   document.querySelectorAll('[data-seg]').forEach((el) => {
-    el.innerHTML = TYPES.map(([v, l]) => `<button type="button" data-type="${esc(v)}" class="${v === type ? 'sel' : ''}" aria-pressed="${v === type}">${esc(l)}</button>`).join('');
+    el.innerHTML = TYPES().map(([v, l]) => `<button type="button" data-type="${esc(v)}" class="${v === type ? 'sel' : ''}" aria-pressed="${v === type}">${esc(l)}</button>`).join('');
   });
 }
 const KEY = 'byfjk_studio_pass';
@@ -848,15 +897,35 @@ const SAMPLE = (() => {
   });
   for (let i = 0; i < 9; i++) orders.push(mk(1130 + i, ['Ruba', 'Alia', 'Maha', 'Sara', 'Hessa', 'Noor', 'Reem', 'Dana', 'Hala'][i] + ' Q.', ['Template', 'Custom logo', 'Template'][i % 3], 'Delivered', past(i + 1), { received: past(i + 2), firstSent: past(i + 1), payment: i === 3 ? 'Not paid' : 'Paid' }));
   let samplePlan = null;
-  const data = () => ({ today, planLock: samplePlan, perDay: 6.4, points: { 'Template': 1, 'Custom design': 4, 'Custom logo': 4, 'Revision round': 0.5 },
-    days: wd.slice(0, 10), pattern: '0000110', blocked: JSON.parse(JSON.stringify(sampleOff)), announcements: JSON.parse(JSON.stringify(sampleAnn)),
-    next: { 'Template': wd[2], 'Custom design': wd[5], 'Custom logo': wd[5] }, hesabe: true,
-    prices: { 'Custom design': 25, 'Template': 10, 'Custom logo': 5 },
-    addons: [{ id: 'fast', name: 'Fast track (24 hrs)', price: 5, only: ['Template', 'Custom logo', 'Custom design'] }, { id: 'extra', name: 'Extra posts', price: 5, perItem: true, only: ['Template', 'Custom design'] },
-             { id: 'color', name: 'Change colour', price: 10, only: ['Template'] }, { id: 'logo', name: 'Hand-drawn logo', price: 5, only: ['Template', 'Custom design'] },
-             { id: 'open', name: 'Open file', price: 5, only: ['Template', 'Custom design'] }, { id: 'name', name: 'Add name', price: 5, only: ['Custom logo'] },
-             { id: 'rounds', name: 'Extra preview rounds', price: 5, perItem: true, studioOnly: true, only: ['Template', 'Custom logo', 'Custom design'] }],
-    previews: { included: 3, perExtra: 3, cancelFee: 0.25 }, orders: JSON.parse(JSON.stringify(orders)) });
+  // the sample store, worked out the same way the sheet's script does it
+  let sampleStore = {
+    products: [
+      { id: 'Template', en: 'Template', ar: 'قالب جاهز', descEn: 'One of my ready designs, personalised with your details', descAr: 'أحد تصاميمي الجاهزة، مع بياناتك', price: 10, on: true, fast: true, fastPrice: 5, fastPerDay: 0, fastOff: true, points: 1, lead: 2, builtin: true },
+      { id: 'Custom design', en: 'Custom design', ar: 'تصميم خاص', descEn: 'A design made just for you', descAr: 'تصميم يُصنع لك وحدك', price: 25, on: true, fast: true, fastPrice: 5, fastPerDay: 1, fastOff: true, points: 4, lead: 3, builtin: true },
+      { id: 'Custom logo', en: 'Custom logo', ar: 'شعار خاص', descEn: 'A personalised logo featuring your baby’s name or initials', descAr: 'شعار مخصص باسم طفلك أو الأحرف الأولى من اسمه', price: 5, on: true, fast: true, fastPrice: 5, fastPerDay: 0, fastOff: true, points: 4, lead: 3, builtin: true },
+    ],
+    addons: [
+      { id: 'extra', name: 'Extra posts', en: 'Extra posts', ar: 'منشورات إضافية', hintEn: 'Reception invitation, an extra format and more', hintAr: 'دعوة الاستقبال، مقاس إضافي وغيرها', perItem: true, prices: { 'Template': 5, 'Custom design': 5 }, builtin: true },
+      { id: 'color', name: 'Change colour', en: 'Change colour', ar: 'تغيير اللون', hintEn: 'Choose the text, name, background and theme colours', hintAr: 'اختر ألوان النص والاسم والخلفية والثيم', prices: { 'Template': 10 }, builtin: true },
+      { id: 'logo', name: 'Hand-drawn logo', en: 'Hand-drawn logo', ar: 'شعار مرسوم يدويًا', hintEn: 'A logo drawn by hand for your occasion', hintAr: 'شعار يُرسم باليد لمناسبتك', prices: { 'Template': 5, 'Custom design': 5 }, builtin: true },
+      { id: 'open', name: 'Open file', en: 'Open file', ar: 'ملف مفتوح', hintEn: 'Your logo in an editable file', hintAr: 'شعارك في ملف قابل للتعديل', prices: { 'Template': 5, 'Custom design': 5 }, builtin: true },
+      { id: 'name', name: 'Add name', en: 'Add name', ar: 'إضافة اسم', hintEn: 'A name added to your logo', hintAr: 'إضافة اسم إلى الشعار', prices: { 'Custom logo': 5 }, builtin: true },
+      { id: 'rounds', name: 'Extra preview rounds', en: 'Extra preview rounds', ar: 'جولات معاينة إضافية', perItem: true, studioOnly: true, prices: { 'Template': 5, 'Custom design': 5, 'Custom logo': 5 }, builtin: true },
+    ],
+    schedule: { pattern: '0000110', perDay: 6.4, editPoints: 0.5 },
+  };
+  const derive = () => {
+    const st = sampleStore, prices = {}, points = { 'Revision round': st.schedule.editPoints }, lead = {}, next = {};
+    st.products.forEach((p, i) => { prices[p.id] = p.price; points[p.id] = p.points; lead[p.id] = p.lead; next[p.id] = wd[Math.min(9, (p.lead || 2) + (p.points > 2 ? 2 : 0))]; });
+    const fast = { id: 'fast', name: 'Fast track (24 hrs)', en: 'Fast track', prices: {} };
+    st.products.forEach((p) => { if (p.fast) fast.prices[p.id] = p.fastPrice; });
+    const addons = [fast].concat(st.addons.map((a) => Object.assign({}, a))).map((a) => Object.assign(a, { only: Object.keys(a.prices), price: a.prices[Object.keys(a.prices)[0]] || 0 }));
+    return { prices, points, lead, next, addons, perDay: st.schedule.perDay, pattern: st.schedule.pattern };
+  };
+  const data = () => Object.assign({ today, planLock: samplePlan,
+    days: wd.slice(0, 10), blocked: JSON.parse(JSON.stringify(sampleOff)), announcements: JSON.parse(JSON.stringify(sampleAnn)), hesabe: true,
+    store: JSON.parse(JSON.stringify(sampleStore)), formFields: ['names', 'postText', 'design', 'occasion', 'brief', 'colours', 'photos'],
+    previews: { included: 3, perExtra: 3, cancelFee: 0.25 }, orders: JSON.parse(JSON.stringify(orders)) }, derive());
   var sampleOff = [], sampleAnn = [];
   return {
     checkPasscode: () => true,
@@ -864,6 +933,13 @@ const SAMPLE = (() => {
     saveTimeOff: (r) => { sampleOff = r.ranges.map((x) => Object.assign({ added: today }, x)); return data(); },
     moveOrders: (r) => { r.moves.forEach((m) => { const o = orders.find((x) => x.no === m.no); if (o) { if (m.edits) o.revDue = m.date; else o.due = m.date; } }); return data(); },
     saveAnnouncements: (r) => { sampleAnn = r.list; return data(); },
+    saveStore: (r) => {
+      const inS = JSON.parse(JSON.stringify(r.store));
+      inS.products.forEach((p) => { if (!p.id) p.id = p.en; });
+      inS.addons.forEach((a, i) => { if (!a.id) { a.id = 'x' + Date.now().toString(36) + i; a.name = a.en; } });
+      if (!inS.products.some((p) => p.on)) throw new Error('Keep at least one order type switched on');
+      sampleStore = inS; return { ok: true };
+    },
     getStudioData: data,
     lockPlan: (r) => { if (!samplePlan || samplePlan.date !== r.date || r.force) samplePlan = { date: r.date, nos: r.nos }; return samplePlan; },
     editAddons: (r) => {
@@ -974,8 +1050,8 @@ function previewMsg(o, ar, first) {
   const n = previewNo(o), A = previewsAllowed(o), left = A - n, pct = Math.round(PV().cancelFee * 100);
   const fast = !!(addonsOn(o).fast), id = ID(o.no);
   if (n >= A) {
-    return ar ? `أهلاً ${first}، هذه المعاينة الأخيرة لطلبك رقم ${id} 🤍 (المعاينة ${n} من ${A})\nهذه آخر جولة تعديلات مشمولة. يرجى الرد بـ:\n1️⃣ موافقة: وسأرسل لك التصميم النهائي\n2️⃣ تعديلات إضافية: ${PV().perExtra} جولات إضافية مقابل ${roundsPrice()} د.ك\n3️⃣ إلغاء: وسأسترجع لك المبلغ المدفوع${fast ? ' بعد خصم رسوم التسليم السريع' : ''} ورسوم إلغاء ${pct}٪`
-              : `Hi ${first}, here's your final preview for order ${id} 🤍 (Preview ${n} of ${A})\nThis is the last round of changes included. Please reply with:\n1️⃣ Approve: I'll send you the final design\n2️⃣ More changes: ${PV().perExtra} more rounds for ${roundsPrice()} KD\n3️⃣ Cancel: I'll refund what you paid${fast ? ', minus the fast-track charge' : ''} and a ${pct}% cancellation fee`;
+    return ar ? `أهلاً ${first}، هذه المعاينة الأخيرة لطلبك رقم ${id} 🤍 (المعاينة ${n} من ${A})\nهذه آخر جولة تعديلات مشمولة. يرجى الرد بـ:\n1️⃣ موافقة: وسأرسل لك التصميم النهائي\n2️⃣ تعديلات إضافية: ${PV().perExtra} جولات إضافية مقابل ${roundsPrice(o)} د.ك\n3️⃣ إلغاء: وسأسترجع لك المبلغ المدفوع${fast ? ' بعد خصم رسوم التسليم السريع' : ''} ورسوم إلغاء ${pct}٪`
+              : `Hi ${first}, here's your final preview for order ${id} 🤍 (Preview ${n} of ${A})\nThis is the last round of changes included. Please reply with:\n1️⃣ Approve: I'll send you the final design\n2️⃣ More changes: ${PV().perExtra} more rounds for ${roundsPrice(o)} KD\n3️⃣ Cancel: I'll refund what you paid${fast ? ', minus the fast-track charge' : ''} and a ${pct}% cancellation fee`;
   }
   const cnt = ar ? `\n(المعاينة ${n} من ${A} · ${left === 1 ? 'متبقية جولة تعديل واحدة' : 'متبقي ' + left + ' جولات تعديل'})` : `\n(Preview ${n} of ${A} · ${left} more round${left === 1 ? '' : 's'} of changes included)`;
   if (o.service === 'Custom design' && n === 1) {   // the first design options count as preview 1
@@ -992,7 +1068,7 @@ function waText(o, kind, extra) {
   const ar = isAr(o), first = (o.name || '').split(' ')[0];
   const amt = priceOf(o), link = extra.link || '';
   const finalLink = o.payment === 'Paid' ? '' : (o.payLink || PAYMENT_LINK);
-  const svc = ar ? AR_SVC[o.service] || o.service : o.service.toLowerCase();
+  const svc = ar ? (productOf(o.service) || {}).ar || AR_SVC[o.service] || o.service : ((productOf(o.service) || {}).en || o.service).toLowerCase();
   const date = ar ? fmtAr(o.due) : fmt(o.due, 'long');
   const T = {
     confirm: ar ? `أهلاً ${first}! شكرًا لطلبك من by.fjk 🤍\nتم حجز موعد تسليم ${svc} بتاريخ ${date}.\nرقم الطلب: ${ID(o.no)}`
@@ -1020,8 +1096,8 @@ function waText(o, kind, extra) {
       return head.replace(/\s+(?=🤍)/, ' ').replace(/\s{2,}/g, ' ') + fastL + total + pay + refund + roundsL;
     })(),
     remind: isLastPreview(o)
-      ? (ar ? `أهلاً ${first}، أتابع معك بخصوص المعاينة الأخيرة لطلبك رقم ${ID(o.no)} 🤍\nيرجى الرد بـ 1️⃣ موافقة، أو 2️⃣ تعديلات إضافية (${PV().perExtra} جولات مقابل ${roundsPrice()} د.ك)، أو 3️⃣ إلغاء مع استرجاع المبلغ.`
-            : `Hi ${first}, just a gentle follow-up on the final preview for order ${ID(o.no)} 🤍\nPlease reply with 1️⃣ approve, 2️⃣ more changes (${PV().perExtra} rounds for ${roundsPrice()} KD), or 3️⃣ cancel with a refund.`)
+      ? (ar ? `أهلاً ${first}، أتابع معك بخصوص المعاينة الأخيرة لطلبك رقم ${ID(o.no)} 🤍\nيرجى الرد بـ 1️⃣ موافقة، أو 2️⃣ تعديلات إضافية (${PV().perExtra} جولات مقابل ${roundsPrice(o)} د.ك)، أو 3️⃣ إلغاء مع استرجاع المبلغ.`
+            : `Hi ${first}, just a gentle follow-up on the final preview for order ${ID(o.no)} 🤍\nPlease reply with 1️⃣ approve, 2️⃣ more changes (${PV().perExtra} rounds for ${roundsPrice(o)} KD), or 3️⃣ cancel with a refund.`)
       : o.service === 'Custom design' && !(Number(o.revisions) > 0)
       ? (ar ? `أهلاً ${first}، أتابع معك بخصوص خيارات التصميم لطلبك رقم ${ID(o.no)} 🤍\nيرجى إبلاغي بالتصميم الذي اخترته بالرد على صورته، وإرسال أي تعديلات في رسالة واحدة.`
             : `Hi ${first}, just a gentle follow-up on the design options for order ${ID(o.no)} 🤍\nPlease let me know which one you'd like by replying to its picture, and send any changes in one message.`)
@@ -1232,7 +1308,7 @@ function renderToday() {
   $('todayDate').style.display = $('todayDate').textContent ? '' : 'none';
   // Orders not accepted yet only show under New orders
   const making = (o) => isWork(o) && o.told !== 'No';
-  const tn = type === 'All' ? '' : type === 'Edits' ? ' edit' : ' ' + TYPES.find((x) => x[0] === type)[1].toLowerCase();
+  const tn = type === 'All' ? '' : type === 'Edits' ? ' edit' : ' ' + (TYPES().find((x) => x[0] === type) || ['', type])[1].toLowerCase();
 
   // Fast-track orders sit at the top of each list, highlighted
   const fastFirst = (a, b) => (fastOpen(b) ? 1 : 0) - (fastOpen(a) ? 1 : 0);
@@ -1450,7 +1526,7 @@ const addonsForSvc = () => ((D && D.addons) || []).filter((d) => addSvc && !d.st
 function workedAmount() {
   if (!addSvc) return '';
   let t = ((D && D.prices) || {})[addSvc] || 0;
-  addPicked.forEach((p) => { const d = addonsForSvc().find((x) => x.id === p.id); if (d) t += d.price * (d.perItem ? p.qty || 1 : 1); });
+  addPicked.forEach((p) => { const d = addonsForSvc().find((x) => x.id === p.id); if (d) t += adP(d, addSvc) * (d.perItem ? p.qty || 1 : 1); });
   return t;
 }
 function renderAddons() {
@@ -1462,7 +1538,7 @@ function renderAddons() {
     const name = d.id === 'fast' ? '⚡ Fast track' : d.name.replace(/ \(24 hrs\)/, '');
     return `<div class="addon ${p ? 'on' : ''}"><label class="switch"><input type="checkbox" data-ad="${d.id}" ${p ? 'checked' : ''}><span></span><b>${esc(name)}</b></label>
       ${d.perItem && p ? `<div class="qty"><button type="button" data-q="-1" data-for="${d.id}" aria-label="Fewer">−</button><b>${p.qty || 1}</b><button type="button" data-q="1" data-for="${d.id}" aria-label="More">+</button></div>` : ''}
-      <small>+${d.price * (d.perItem && p ? p.qty || 1 : 1)} KD</small></div>`;
+      <small>+${adP(d, addSvc) * (d.perItem && p ? p.qty || 1 : 1)} KD</small></div>`;
   }).join('');
   syncAmount();
 }
@@ -1487,7 +1563,7 @@ $('a-addons').addEventListener('click', (e) => {
 $('a-amount').addEventListener('input', () => { amtTouched = $('a-amount').value !== ''; syncAmount(); });
 function renderAdd() {
   const pr = (D && D.prices) || {};
-  $('a-svc').innerHTML = SERVICES.map((s) => `<button class="svcopt ${s === addSvc ? 'sel' : ''}" data-svc="${esc(s)}" type="button"><b style="font-weight:500">${esc(s)}${pr[s] != null ? ' · ' + pr[s] + ' KD' : ''}</b>
+  $('a-svc').innerHTML = svcList().map((s) => `<button class="svcopt ${s === addSvc ? 'sel' : ''}" data-svc="${esc(s)}" type="button"><b style="font-weight:500">${esc(s)}${pr[s] != null ? ' · ' + pr[s] + ' KD' : ''}</b>
     <small>${D.next[s] ? 'Earliest: ' + esc(fmt(D.next[s], 'long')) : 'Fully booked for now'}</small></button>`).join('');
   renderAddons();
 }
@@ -1597,7 +1673,7 @@ function renderMoney(animate) {
   const ord = (n) => n + ' ' + (n === 1 ? 'order' : 'orders');
   const rowsHtml = (rows, unit) => { const mx = Math.max(1, ...rows.map((r) => r.v));
     return `<div class="msvc">${rows.map((r) => `<div style="${r.n ? '' : 'opacity:.5'}">${esc(r.name)}<em>${unit(r.n)}${r.n ? ' · ' + Math.round(100 * r.v / (tot || 1)) + '%' : ''}</em></div><div class="tr"><div data-w="${100 * r.v / mx}"></div></div><b style="${r.n ? '' : 'opacity:.5'}">${kd(r.v)}</b>`).join('')}</div>`; };
-  const svcs = SERVICES.map((sv) => { const os = sel.filter((o) => o.service === sv); return { name: sv, v: os.reduce((n, o) => n + amountOf(o) - addonsOf(o), 0), n: os.length }; })
+  const svcs = svcList().map((sv) => { const os = sel.filter((o) => o.service === sv); return { name: sv, v: os.reduce((n, o) => n + amountOf(o) - addonsOf(o), 0), n: os.length }; })
     .sort((a, b) => b.v - a.v || b.n - a.n);
   $('mSvc').innerHTML = rowsHtml(svcs, ord);
   // add-ons: every add-on, how many times it was picked and what it brought in
@@ -1624,7 +1700,7 @@ document.addEventListener('scroll', mTipOff, { passive: true });
 
 function render() {
   if (!D) return;
-  renderSeg(); renderToday(); renderOrders(); renderDash(); renderAdd(); if (tab === 'money') renderMoney(false);
+  renderSeg(); renderToday(); renderOrders(); renderDash(); renderAdd(); if (tab === 'money') renderMoney(false); if (tab === 'store') renderStore();
   if (openNo != null) openSheet(openNo);
 }
 
@@ -1644,8 +1720,8 @@ function openSheet(no) {
     ? `<div class="sub" style="margin:4px 0 0">The customer has the preview. What did they say?</div>
        <a class="act wa big-act" data-act="delivered" data-no="${esc(o.no)}" ${finalHref ? `href="${esc(finalHref)}" target="_blank" rel="noopener"` : 'href="#"'}>Approved · send final</a>
        ${isLastPreview(o)
-         ? `<div class="lastpv"><b>That was the last included preview (${previewNo(o)} of ${previewsAllowed(o)})</b><small>If they want more changes, add ${PV().perExtra} more rounds for ${roundsPrice()} KD, or cancel with a refund.</small></div>
-            <button class="act soft big-act" data-act="morerounds" data-no="${esc(o.no)}" type="button">More changes · +${roundsPrice()} KD for ${PV().perExtra} rounds</button>
+         ? `<div class="lastpv"><b>That was the last included preview (${previewNo(o)} of ${previewsAllowed(o)})</b><small>If they want more changes, add ${PV().perExtra} more rounds for ${roundsPrice(o)} KD, or cancel with a refund.</small></div>
+            <button class="act soft big-act" data-act="morerounds" data-no="${esc(o.no)}" type="button">More changes · +${roundsPrice(o)} KD for ${PV().perExtra} rounds</button>
             <button class="act soft big-act warnish" data-act="cancelrefund" data-no="${esc(o.no)}" type="button">Cancel &amp; refund</button>`
          : `<button class="act soft big-act" data-act="revision" data-no="${esc(o.no)}" type="button">Wants edits · ${previewsAllowed(o) - previewNo(o)} ${previewsAllowed(o) - previewNo(o) === 1 ? 'round' : 'rounds'} left</button>`}
        ${waNum(o.whatsapp) ? `<a class="act remind big-act" data-act="remind" data-no="${esc(o.no)}" href="${esc(waLink(o, 'remind'))}" target="_blank" rel="noopener" style="justify-content:center">${BELL}<span>No reply yet? Send a reminder</span></a>
@@ -1803,18 +1879,20 @@ $('q').addEventListener('input', renderOrders);
 function go(t) {
   tab = t;
   document.querySelectorAll('nav [data-tab]').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
-  ['today', 'orders', 'dash', 'money', 'add', 'avail', 'ann'].forEach((v) => $('v-' + v).classList.toggle('show', v === t));
-  $('fab').style.display = ['add', 'avail', 'ann'].includes(t) ? 'none' : '';
+  if (t === 'avail' || t === 'ann') t = tab = 'store';
+  ['today', 'orders', 'dash', 'money', 'add', 'store'].forEach((v) => $('v-' + v).classList.toggle('show', v === t));
+  $('fab').style.display = ['add', 'store'].includes(t) ? 'none' : '';
+  if (t === 'store') renderStore();
   closeFS(true);
-  if (t === 'avail') renderAvail();
+
   if (t === 'money') renderMoney(true);
-  if (t === 'ann') renderAnnList();
+
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('nav [data-tab]').forEach((b) => b.onclick = () => go(b.dataset.tab));
 $('fab').onclick = () => go('add');
 $('addBack').onclick = () => go('today');
-$('availBtn').onclick = () => go('avail');
+$('storeBtn').onclick = () => go('store');
 // tapping the logo or name always brings her back to Focus, on today
 function goFocus() {
   if (!D || $('v-lock').classList.contains('show')) return;   // not on the lock screen
@@ -1823,7 +1901,6 @@ function goFocus() {
 }
 $('brandHome').onclick = goFocus;
 $('brandHome').onkeydown = (e) => { if (e.key === 'Enter') goFocus(); };
-$('annBtn').onclick = () => go('ann');
 document.querySelectorAll('[data-home]').forEach((b) => { b.onclick = () => go('today'); });
 
 // ---------- date fields: always dd/mm/yyyy, with our own calendar ----------
@@ -1892,9 +1969,30 @@ function offMessage(r) {
     ar: (one ? `نحن في إجازة يوم ${a1}.` : `نحن في إجازة من ${a1} إلى ${a2}.`) + ` الطلبات الجديدة سيتم تسليمها بعد عودتنا.${fa} 🤍`,
   };
 }
-const offFastHint = () => { $('off-fasthint').textContent = $('off-fast').checked
-  ? 'Customers can still order fast track: Template and Custom logo with no limit, Custom design 1 a day.'
-  : 'Fast track is closed on these days. Nothing new comes in while you are away.'; };
+// the order types that can be fast-tracked during this time off, each with its price for these days
+const fastProducts = () => ((D && D.store && D.store.products) || []).filter((p) => p.fast);
+function drawOffFast(r) {   // r: the time off being edited (or null for a new one)
+  const by = r && r.fastBy ? r.fastBy : null;
+  $('off-fastby').innerHTML = fastProducts().map((p) => {
+    const on = by ? by[p.id] != null : (r ? !!r.fast && p.fastOff !== false : true);
+    const price = by && by[p.id] != null ? by[p.id] : p.fastPrice;
+    return `<div class="prow ${on ? '' : 'no'}" data-fpid="${esc(p.id)}"><label class="switch"><input type="checkbox" ${on ? 'checked' : ''}><span></span><b>${esc(p.en || p.id)}${Number(p.fastPerDay) > 0 ? ` <small style="color:var(--muted);font-weight:400">(${p.fastPerDay} a day)</small>` : ''}</b></label>
+      <div class="amt"><input class="in" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(price)}" aria-label="Fast track price for ${esc(p.en || p.id)}"><span>KD</span></div></div>`;
+  }).join('') || '<p class="hint">No order type offers fast track. Switch it on in an order type first.</p>';
+  offFastHint();
+}
+function offFastBy() {   // { id: price } for the order types switched on
+  const out = {};
+  [...$('off-fastby').querySelectorAll('.prow')].forEach((row) => { if (row.querySelector('input[type=checkbox]').checked) out[row.dataset.fpid] = Number(row.querySelector('.amt input').value) || 0; });
+  return out;
+}
+const offFastHint = () => {
+  const on = $('off-fast').checked;
+  $('off-fastby').style.display = on ? '' : 'none';
+  $('off-fasthint').textContent = on ? 'Pick which order types can still be fast-tracked, and the fast-track price for these days.'
+    : 'Fast track is closed on these days. Nothing new comes in while you are away.';
+};
+$('off-fastby').addEventListener('change', (e) => { const row = e.target.closest('.prow'); if (row && e.target.type === 'checkbox') row.classList.toggle('no', !e.target.checked); });
 const annFor = (r) => anns().find((a) => a.from === r.from && a.until === r.to && annStatus(a));
 
 // small confirm pop-up
@@ -1929,6 +2027,11 @@ const saveAnns = (list, msg) => saveList('saveAnnouncements', 'announcements', l
 
 // ----- Time off screen
 let offEdit = -1;
+function offFastText(r) {
+  if (!r.fastBy) return 'open';
+  const ks = Object.keys(r.fastBy); if (!ks.length) return 'closed';
+  return ks.map((k) => (SHORT[k] || (productOf(k) || {}).en || k) + ' ' + r.fastBy[k] + ' KD').join(' · ');
+}
 function renderAvail() {
   if (!D) return;
   const list = blocked();
@@ -1936,7 +2039,7 @@ function renderAvail() {
   $('offList').innerHTML = list.length ? list.map((r, i) => {
     const up = r.to >= D.today, an = annFor(r), cl = up ? clash(r) : [];
     return `<div class="offrow ${up ? '' : 'past'} ${flashKey === 'o:' + r.from + r.to ? 'flash' : ''}"><div class="t"><b>${esc(rangeText(r))}</b>
-      <small>${esc(r.note || (!up ? 'Past' : r.from <= D.today ? 'Away now' : 'Coming up'))}${up ? ' · ' + (r.fast ? '⚡ Fast track open' : 'Fast track closed') : ''}</small>
+      <small>${esc(r.note || (!up ? 'Past' : r.from <= D.today ? 'Away now' : 'Coming up'))}${up ? ' · ' + (r.fast ? '⚡ Fast track: ' + offFastText(r) : 'Fast track closed') : ''}</small>
 </div>
       <div class="acts"><button class="rb" type="button" data-oe="${i}" aria-label="Edit">${PEN}</button><button class="rb" type="button" data-od="${i}" aria-label="Delete">${BIN}</button></div>
       ${up && an ? `<div class="mk"><span class="ok">${BELLS} Announcement ${annStatus(an) === 'live' ? 'live' : 'scheduled'} on the order page</span></div>` : ''}
@@ -1968,6 +2071,7 @@ function openFS(mode, title) {
   $('off-add').style.display = mode === 'off' ? '' : 'none';
   $('an-publish').style.display = mode === 'ann' ? '' : 'none';
   $('msg-send').style.display = $('msg-alt').style.display = mode === 'msg' ? '' : 'none';
+  $('st-save').style.display = mode === 'store' ? '' : 'none'; $('st-err').style.display = 'none';
   $('off-err').style.display = 'none'; $('an-err').style.display = 'none'; $('msg-err').style.display = 'none';
   if ($('msgForm')) $('msgForm').remove();
   $('fs-body').scrollTop = 0;
@@ -2012,7 +2116,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fsMode &
 // the new or changed item glows briefly in the list
 function flashItem(k) { flashKey = k; setTimeout(() => { if (flashKey === k) flashKey = ''; }, 1900); }
 function showFlash(listId) { const el = $(listId).querySelector('.flash'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-$('offNew').onclick = () => { resetOffForm(); openFS('off', 'New time off'); $('off-fast').checked = true; offFastHint(); $('off-ann').checked = true; offAnnToggle(null); };
+$('offNew').onclick = () => { resetOffForm(); openFS('off', 'New time off'); $('off-fast').checked = true; drawOffFast(null); $('off-ann').checked = true; offAnnToggle(null); };
 
 // ----- WhatsApp messages from the app: payment link at pick-up, previews and final files with the image
 let msgCtx = null, msgFiles = [], msgEdited = false;
@@ -2091,6 +2195,198 @@ function askRefund(o) {
   });
   $('m-no').textContent = 'Keep order';
 }
+// ---------- Store settings: order types, add-ons, prices, working days ----------
+let ST = null, stEdit = null;   // a working copy of the store, and what's open in the sheet
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const DAYS7 = [['Sun', 6], ['Mon', 0], ['Tue', 1], ['Wed', 2], ['Thu', 3], ['Fri', 4], ['Sat', 5]];   // pattern is Mon..Sun, 1 = day off
+const FIELD_NAMES = { names: 'Names', postText: 'Post text', design: 'Upload their chosen design', occasion: 'Occasion', brief: 'Notes', colours: 'Colours', photos: 'Reference photos' };
+function freshStore() {
+  const st = clone(D.store || { products: [], addons: [] });
+  st.products.forEach((p) => { if (p.points == null) p.points = (D.points || {})[p.id]; if (p.lead == null) p.lead = (D.lead || {})[p.id]; });
+  st.schedule = Object.assign({ pattern: D.pattern, perDay: D.perDay, editPoints: (D.points || {})['Revision round'] }, st.schedule || {});
+  return st;
+}
+const kdTxt = (v) => (v == null || v === '' ? 'No price' : Number(v) + ' KD');
+function renderStore() {
+  if (!D) return;
+  ST = freshStore();
+  $('stProducts').innerHTML = ST.products.map((p, i) => {
+    const bits = [p.on ? '' : 'Hidden from the order page', p.fast ? '⚡ Fast track +' + (p.fastPrice || 0) + ' KD' + (Number(p.fastPerDay) > 0 ? ' · ' + p.fastPerDay + ' a day' : '') : 'No fast track',
+      (p.points != null ? p.points + ' pts' : '') + (p.lead != null ? ' · ' + p.lead + ' days lead' : '')].filter(Boolean);
+    return `<div class="strow ${p.on ? '' : 'off'}" role="button" tabindex="0" data-stp="${i}"><label class="switch sttog" title="${p.on ? 'On the order page' : 'Hidden from the order page'}"><input type="checkbox" data-ston="${i}" ${p.on ? 'checked' : ''} aria-label="Show ${esc(p.en || p.id)} on the order page"><span></span></label>
+      <span class="t"><b>${esc(p.en || p.id)}</b><small>${esc(bits.join(' · '))}</small></span><span class="pr">${esc(kdTxt(p.price))}</span><span class="chev">›</span></div>`;
+  }).join('');
+  const nameOfP = (id) => { const p = ST.products.find((x) => x.id === id); return p ? (SHORT[id] || p.en || id) : id; };
+  $('stAddons').innerHTML = ST.addons.map((a, i) => {
+    const on = Object.keys(a.prices || {}).filter((k) => ST.products.some((p) => p.id === k));
+    const where = on.length ? on.map((k) => nameOfP(k) + ' ' + a.prices[k] + ' KD').join(' · ') : 'Not offered on any order type';
+    return `<button class="strow ${on.length ? '' : 'off'}" type="button" data-sta="${i}"><span class="t"><b>${esc(a.en || a.name)}${a.studioOnly ? '<span class="stpill">Only you add it</span>' : ''}</b><small>${esc(where)}${a.perItem ? ' · per item' : ''}</small></span><span class="chev">›</span></button>`;
+  }).join('') || '<div class="empty">No add-ons yet.</div>';
+  drawSched(); renderAvail(); renderAnnList();
+}
+function drawSched() {
+  const sc = ST.schedule, pat = String(sc.pattern || '0000110');
+  $('stSched').innerHTML = `<label class="l" style="margin-top:0">Working days</label>
+    <div class="daychips" id="stDays">${DAYS7.map(([l, k]) => `<button type="button" data-day="${k}" class="${pat.charAt(k) === '1' ? '' : 'on'}" aria-pressed="${pat.charAt(k) !== '1'}">${l}</button>`).join('')}</div>
+    <p class="sthint">Orders are only planned and delivered on these days (fast track still runs every day).</p>
+    <div class="two3" style="margin-top:6px">
+      <div><label class="l" for="st-perday">Daily capacity</label><div class="stnum"><input class="in" id="st-perday" type="number" inputmode="decimal" min="0.5" step="0.5" value="${esc(sc.perDay)}"><span>points</span></div></div>
+      <div><label class="l" for="st-edit">A round of edits</label><div class="stnum"><input class="in" id="st-edit" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(sc.editPoints)}"><span>points</span></div></div>
+    </div>
+    <p class="sthint">Each order type takes some points of your day (set in each order type). When a day is full, the next order goes to the next working day.</p>
+    <button class="big" id="st-schedsave" type="button" style="margin-top:14px">Save working days</button>`;
+  $('stDays').onclick = (e) => {
+    const b = e.target.closest('[data-day]'); if (!b) return;
+    const k = Number(b.dataset.day), cur = String(ST.schedule.pattern || '0000110').split('');
+    cur[k] = cur[k] === '1' ? '0' : '1';
+    if (!cur.includes('0')) return toast('Keep at least one working day', 'err');
+    ST.schedule.pattern = cur.join(''); b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on'));
+  };
+  $('st-schedsave').onclick = () => {
+    const pd = Number($('st-perday').value), ep = Number($('st-edit').value);
+    if (!(pd > 0)) return toast('Daily capacity must be more than 0', 'err');
+    ST.schedule.perDay = pd; ST.schedule.editPoints = ep >= 0 ? ep : 0;
+    saveStoreNow($('st-schedsave'), 'Working days saved');
+  };
+}
+// ---- one order type ----
+function openProduct(i) {
+  const isNew = i < 0;
+  const p = isNew ? { id: '', en: '', ar: '', descEn: '', descAr: '', incEn: '', incAr: '', price: '', on: true, fast: true, fastPrice: 5, fastPerDay: 0, fastOff: true, points: 1, lead: 2, fields: ['names', 'occasion', 'brief', 'photos'] } : clone(ST.products[i]);
+  stEdit = { kind: 'product', i, p, prices: {} };
+  ST.addons.forEach((a) => { stEdit.prices[a.id] = p.id && a.prices && a.prices[p.id] != null ? a.prices[p.id] : isNew && a.studioOnly ? (Object.values(a.prices || {})[0] || 5) : null; });
+  openFS('store', isNew ? 'New order type' : (p.en || p.id));
+  const f = document.createElement('div'); f.id = 'msgForm';
+  const inp = (id, label, val, extra) => `<label class="l" for="${id}">${label}</label><input class="in" id="${id}" value="${esc(val == null ? '' : val)}" ${extra || ''}>`;
+  const area = (id, label, val, extra) => `<label class="l" for="${id}">${label}</label><textarea class="in" id="${id}" rows="2" ${extra || ''}>${esc(val || '')}</textarea>`;
+  f.innerHTML = `
+    <div class="two3"><div>${inp('sp-en', 'Name (English)', p.en, 'maxlength="40" placeholder="e.g. Thank-you card"')}</div><div>${inp('sp-ar', 'Name (Arabic)', p.ar, 'maxlength="40" dir="rtl" placeholder="مثال: بطاقة شكر"')}</div></div>
+    ${!isNew ? `<p class="sthint">In the sheet this order type is always called “${esc(p.id)}”, so older orders keep working.</p>` : ''}
+    ${area('sp-den', 'Short description (English)', p.descEn, 'maxlength="200"')}${area('sp-dar', 'Short description (Arabic)', p.descAr, 'maxlength="200" dir="rtl"')}
+    ${area('sp-ien', 'What’s included (English) <span style="color:var(--muted);font-weight:400">optional</span>', p.incEn, 'maxlength="160" placeholder="' + (p.builtin ? 'Leave empty to keep the current text' : 'e.g. One card, ready to share') + '"')}
+    ${area('sp-iar', 'What’s included (Arabic) <span style="color:var(--muted);font-weight:400">optional</span>', p.incAr, 'maxlength="160" dir="rtl"')}
+    <div class="two3"><div><label class="l" for="sp-price">Price</label><div class="stnum"><input class="in" id="sp-price" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(p.price == null ? '' : p.price)}"><span>KD</span></div></div><div></div></div>
+    <label class="switch" style="margin-top:16px"><input type="checkbox" id="sp-on" ${p.on ? 'checked' : ''}><span></span><b>Show on the order page</b></label>
+    <p class="sthint">Switched off, customers can’t order it, but you can still add orders for it yourself.</p>
+
+    <div class="stsec"><b>Your time</b>
+      <div class="two3"><div><label class="l" for="sp-pts">Points</label><div class="stnum"><input class="in" id="sp-pts" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(p.points == null ? '' : p.points)}"><span>of ${esc(ST.schedule.perDay)} a day</span></div></div>
+      <div><label class="l" for="sp-lead">Lead time</label><div class="stnum"><input class="in" id="sp-lead" type="number" inputmode="numeric" min="0" step="1" value="${esc(p.lead == null ? '' : p.lead)}"><span>working days</span></div></div></div>
+      <p class="sthint">Points: how much of your day one order takes. Lead time: the soonest delivery, counted in working days from the order.</p></div>
+
+    <div class="stsec"><b>Fast track</b>
+      <label class="switch" style="margin-top:8px"><input type="checkbox" id="sp-fast" ${p.fast ? 'checked' : ''}><span></span><b>Offer fast track (ready within 24 hours)</b></label>
+      <div id="sp-fastwrap">
+        <div class="two3"><div><label class="l" for="sp-fprice">Fast track price</label><div class="stnum"><input class="in" id="sp-fprice" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(p.fastPrice)}"><span>KD</span></div></div>
+        <div><label class="l" for="sp-fday">Per day</label><div class="stnum"><input class="in" id="sp-fday" type="number" inputmode="numeric" min="0" step="1" value="${esc(p.fastPerDay || 0)}"><span>0 = no limit</span></div></div></div>
+        <p class="sthint">During a time off, you choose in each time off which order types keep fast track, and its price then.</p>
+      </div></div>
+
+    <div class="stsec"><b>Add-ons for this order type</b>
+      <p class="sthint">Switch on the ones customers can add, and set the price for this order type.</p>
+      <div class="pgrid" id="sp-addons">${ST.addons.map((a) => `<div class="prow ${stEdit.prices[a.id] == null ? 'no' : ''}" data-aid="${esc(a.id)}"><label class="switch"><input type="checkbox" ${stEdit.prices[a.id] != null ? 'checked' : ''}><span></span><b>${esc(a.en || a.name)}${a.studioOnly ? ' <small style="color:var(--muted);font-weight:400">(only you)</small>' : ''}</b></label>
+        <div class="amt"><input class="in" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(stEdit.prices[a.id] == null ? 5 : stEdit.prices[a.id])}"><span>KD</span></div></div>`).join('') || '<p class="sthint">No add-ons yet.</p>'}</div></div>
+
+    <div class="stsec"><b>Order form</b>
+      ${p.builtin ? `<p class="sthint">This order type has its own form, made for it.</p>`
+        : `<p class="sthint">Pick what customers fill in. Their name and WhatsApp number are always asked.</p>
+           <div class="fchips" id="sp-fields">${(D.formFields || Object.keys(FIELD_NAMES)).map((k) => `<button type="button" data-f="${k}" class="${(p.fields || []).includes(k) ? 'on' : ''}">${esc(FIELD_NAMES[k] || k)}</button>`).join('')}</div>`}
+    </div>`;
+  $('fs-body').appendChild(f);
+  const fastUI = () => { $('sp-fastwrap').style.display = $('sp-fast').checked ? '' : 'none'; };
+  $('sp-fast').onchange = fastUI; fastUI();
+  $('sp-addons').addEventListener('change', (e) => { const r = e.target.closest('.prow'); if (r && e.target.type === 'checkbox') r.classList.toggle('no', !e.target.checked); });
+  if ($('sp-fields')) $('sp-fields').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) b.classList.toggle('on'); };
+  $('st-save').textContent = isNew ? 'Add order type' : 'Save';
+}
+function saveProduct() {
+  const { i, p } = stEdit, isNew = i < 0, v = (id) => $(id).value.trim(), n = (id) => (v(id) === '' ? null : Number(v(id)));
+  const en = v('sp-en');
+  if (!en) return stErr('Add an English name');
+  if (ST.products.some((x, k) => k !== i && (x.en || x.id).toLowerCase() === en.toLowerCase())) return stErr('There is already an order type called “' + en + '”');
+  const price = n('sp-price');
+  if (price != null && !(price >= 0)) return stErr('Check the price');
+  const out = Object.assign(p, { en, ar: v('sp-ar'), descEn: v('sp-den'), descAr: v('sp-dar'), incEn: v('sp-ien'), incAr: v('sp-iar'), price, on: $('sp-on').checked,
+    points: n('sp-pts'), lead: n('sp-lead'), fast: $('sp-fast').checked, fastPrice: n('sp-fprice') || 0, fastPerDay: n('sp-fday') || 0 });
+  if (out.points == null || !(out.points >= 0)) return stErr('Add the points this order type takes');
+  if (out.lead == null || !(out.lead >= 0)) return stErr('Add the lead time in working days');
+  if ($('sp-fields')) { out.fields = [...$('sp-fields').querySelectorAll('.on')].map((b) => b.dataset.f); if (!out.fields.length) return stErr('Pick at least one thing for the form'); }
+  if (isNew) { out.id = ''; ST.products.push(out); } else ST.products[i] = out;
+  const key = isNew ? en : out.id;   // new ones get their id from the name when saved
+  [...$('sp-addons').querySelectorAll('.prow')].forEach((r) => {
+    const a = ST.addons.find((x) => x.id === r.dataset.aid); if (!a) return;
+    a.prices = a.prices || {};
+    if (r.querySelector('input[type=checkbox]').checked) a.prices[key] = Number(r.querySelector('.amt input').value) || 0; else delete a.prices[key];
+  });
+  if (isNew) out.id = '';
+  saveStoreNow($('st-save'), isNew ? 'Order type added' : 'Saved', true);
+}
+// ---- one add-on ----
+function openAddonDef(i) {
+  const isNew = i < 0;
+  const a = isNew ? { id: '', en: '', ar: '', hintEn: '', hintAr: '', perItem: false, prices: {} } : clone(ST.addons[i]);
+  stEdit = { kind: 'addon', i, a };
+  openFS('store', isNew ? 'New add-on' : (a.en || a.name));
+  const f = document.createElement('div'); f.id = 'msgForm';
+  f.innerHTML = `
+    <div class="two3"><div><label class="l" for="sa-en">Name (English)</label><input class="in" id="sa-en" maxlength="40" value="${esc(a.en || a.name || '')}" placeholder="e.g. Gold foil"></div>
+    <div><label class="l" for="sa-ar">Name (Arabic)</label><input class="in" id="sa-ar" maxlength="40" dir="rtl" value="${esc(a.ar || '')}" placeholder="مثال: ذهبي لامع"></div></div>
+    ${a.studioOnly ? `<p class="sthint">Only you add this one, when a customer wants more changes after the last included preview. Each one adds ${PV().perExtra} more previews.</p>`
+      : `<label class="l" for="sa-hen">Short description (English)</label><input class="in" id="sa-hen" maxlength="160" value="${esc(a.hintEn || '')}">
+         <label class="l" for="sa-har">Short description (Arabic)</label><input class="in" id="sa-har" maxlength="160" dir="rtl" value="${esc(a.hintAr || '')}">
+         <label class="switch" style="margin-top:16px"><input type="checkbox" id="sa-per" ${a.perItem ? 'checked' : ''}><span></span><b>Priced per item (the customer picks how many)</b></label>`}
+    <div class="stsec"><b>Offered for</b><p class="sthint">Switch on each order type it can be added to, with its price there.</p>
+      <div class="pgrid" id="sa-prices">${ST.products.map((p) => { const has = a.prices && a.prices[p.id] != null;
+        return `<div class="prow ${has ? '' : 'no'}" data-pid="${esc(p.id)}"><label class="switch"><input type="checkbox" ${has ? 'checked' : ''}><span></span><b>${esc(p.en || p.id)}${p.on ? '' : ' <small style="color:var(--muted);font-weight:400">(off)</small>'}</b></label>
+          <div class="amt"><input class="in" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(has ? a.prices[p.id] : 5)}"><span>KD</span></div></div>`; }).join('')}</div></div>
+    ${!isNew && !a.studioOnly ? `<p class="sthint" style="margin-top:16px">To stop offering it, switch off every order type. Orders that already have it keep it.</p>` : ''}`;
+  $('fs-body').appendChild(f);
+  $('sa-prices').addEventListener('change', (e) => { const r = e.target.closest('.prow'); if (r && e.target.type === 'checkbox') r.classList.toggle('no', !e.target.checked); });
+  $('st-save').textContent = isNew ? 'Add add-on' : 'Save';
+}
+function saveAddonDef() {
+  const { i, a } = stEdit, isNew = i < 0, v = (id) => ($(id) ? $(id).value.trim() : '');
+  const en = v('sa-en'); if (!en) return stErr('Add an English name');
+  if (ST.addons.some((x, k) => k !== i && (x.en || x.name).toLowerCase() === en.toLowerCase())) return stErr('There is already an add-on called “' + en + '”');
+  Object.assign(a, { en, ar: v('sa-ar') });
+  if (!a.studioOnly) Object.assign(a, { hintEn: v('sa-hen'), hintAr: v('sa-har'), perItem: $('sa-per').checked });
+  a.prices = {};
+  [...$('sa-prices').querySelectorAll('.prow')].forEach((r) => { if (r.querySelector('input[type=checkbox]').checked) a.prices[r.dataset.pid] = Number(r.querySelector('.amt input').value) || 0; });
+  if (isNew) ST.addons.push(a); else ST.addons[i] = a;
+  saveStoreNow($('st-save'), isNew ? 'Add-on added' : 'Saved', true);
+}
+function stErr(m) { $('st-err').textContent = m; $('st-err').style.display = 'block'; return false; }
+let stSaving = false;
+function saveStoreNow(btn, okMsg, closeAfter) {
+  if (stSaving) return; stSaving = true;
+  btn = btn || { textContent: '', disabled: false };
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…'; $('st-err').style.display = 'none';
+  call('saveStore', { pass, store: ST }).then(() => {
+    if (closeAfter) closeFS(); toast(okMsg);
+    return call('getStudioData', pass).then((d) => { D = d; keepData(); render(); });
+  }).catch((e) => {
+    const m = ((e && e.message) || 'Couldn’t save, please try again').replace(/^(Exception|Error):\s*/, '');
+    if (closeAfter && fsMode === 'store') stErr(m); else toast(m, 'err');
+    ST = freshStore(); if (tab === 'store' && !closeAfter) renderStore();
+  }).then(() => { stSaving = false; btn.disabled = false; btn.textContent = label; });
+}
+$('st-save').onclick = () => { if (!stEdit) return; if (stEdit.kind === 'product') saveProduct(); else saveAddonDef(); };
+$('stNewP').onclick = () => openProduct(-1);
+// switching an order type on or off right from the list saves straight away
+$('stProducts').addEventListener('change', (e) => {
+  const t = e.target.closest('[data-ston]'); if (!t) return;
+  const i = Number(t.dataset.ston), p = ST.products[i];
+  if (!t.checked && ST.products.filter((x) => x.on).length <= 1) { t.checked = true; return toast('Keep at least one order type switched on', 'err'); }
+  p.on = t.checked; t.closest('.strow').classList.toggle('off', !p.on);
+  saveStoreNow(null, (p.en || p.id) + (p.on ? ' is on the order page' : ' is hidden from the order page'));
+});
+$('stNewA').onclick = () => openAddonDef(-1);
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.sttog')) return;   // the on/off switch: handled on change
+  const sp = e.target.closest('[data-stp]'); if (sp) return openProduct(Number(sp.dataset.stp));
+  const sa = e.target.closest('[data-sta]'); if (sa) return openAddonDef(Number(sa.dataset.sta));
+  const sg = e.target.closest('[data-stgo]'); if (sg) go(sg.dataset.stgo);
+});
 function msgOrder() { return D.orders.find((x) => String(x.no) === String(msgCtx.no)); }
 
 // ---------- add an add-on to an order that already exists ----------
@@ -2163,7 +2459,7 @@ function xChanges(o) {
   addonsFor(o).forEach((d) => {
     const h = have[d.id] || { qty: 0, amount: 0 }, q = xWant[d.id] || 0;
     if (q === h.qty) return;
-    out.delta += d.price * q - h.amount;
+    out.delta += adP(d, o.service) * q - h.amount;
     if (q > h.qty) out.add.push({ d, n: q - h.qty }); else out.rem.push({ d, n: h.qty - q });
   });
   return out;
@@ -2176,7 +2472,7 @@ function drawAddon(changed) {
     const state = h && !q ? '<em class="xst rm">Removing</em>' : !h && q ? '<em class="xst ad">Adding</em>' : h && q !== h ? '<em class="xst ch">Changing</em>' : h ? '<em class="xst">On the order</em>' : '';
     return `<div class="addon ${q ? 'on' : ''} ${h && !q ? 'gone' : ''}"><label class="switch"><input type="checkbox" data-xad="${d.id}" ${q ? 'checked' : ''}><span></span><b>${esc(name)}</b></label>
       ${d.perItem && q ? `<div class="qty"><button type="button" data-xq="-1" data-for="${d.id}" aria-label="Fewer">−</button><b>${q}</b><button type="button" data-xq="1" data-for="${d.id}" aria-label="More">+</button></div>` : ''}
-      <small>${state}${d.price * (d.perItem && q ? q : 1)} KD</small></div>`;
+      <small>${state}${adP(d, o.service) * (d.perItem && q ? q : 1)} KD</small></div>`;
   }).join('');
   const c = xChanges(o), price = Number(priceOf(o)) || 0, newTotal = price ? Math.max(0, price + c.delta) : null;
   const paid = paidPart(o), owe = newTotal == null ? Math.max(0, c.delta) : Math.max(0, newTotal - paid), refund = newTotal == null ? 0 : Math.max(0, paid - newTotal);
@@ -2357,7 +2653,7 @@ $('offList').addEventListener('click', (e) => {
     const i = Number(ed.dataset.oe), r = list[i]; offEdit = i;
     $('off-from').value = r.from; $('off-to').value = r.to; $('off-note').value = r.note || '';
     openFS('off', 'Edit time off');
-    $('off-fast').checked = !!r.fast; offFastHint();
+    $('off-fast').checked = !!r.fast; drawOffFast(r);
     offMoveRefresh();
     const an = annFor(r);
     $('off-ann').checked = !!an; offAnnToggle(an);
@@ -2434,7 +2730,9 @@ $('off-fast').onchange = () => {
 $('off-add').onclick = () => {
   const f = $('off-from').value, t = $('off-to').value || f, err = $('off-err');
   if (!f) { err.textContent = 'Pick the first day you are away.'; err.style.display = 'block'; return; }
-  const r = { from: f <= t ? f : t, to: f <= t ? t : f, note: $('off-note').value.trim(), added: offEdit >= 0 ? (blocked()[offEdit] || {}).added || D.today : D.today, fast: $('off-fast').checked };
+  const fastBy = $('off-fast').checked ? offFastBy() : {};
+  const r = { from: f <= t ? f : t, to: f <= t ? t : f, note: $('off-note').value.trim(), added: offEdit >= 0 ? (blocked()[offEdit] || {}).added || D.today : D.today,
+    fast: Object.keys(fastBy).length > 0, fastBy: Object.keys(fastBy).length ? fastBy : undefined };
   const list = blocked().slice();
   const moves = $('off-move').checked ? offMovePlan.map((m) => ({ no: m.o.no, date: m.to, edits: isEdits(m.o) })) : [];
   if (offEdit >= 0) list[offEdit] = r; else list.push(r);
@@ -2565,7 +2863,7 @@ function showLock(msg) {
   ['today', 'orders', 'dash', 'money', 'add'].forEach((v) => $('v-' + v).classList.remove('show'));
   $('v-lock').classList.add('show');
   document.querySelector('nav').style.display = 'none';
-  $('fab').style.display = 'none'; $('refresh').style.display = 'none'; $('availBtn').style.display = 'none'; $('annBtn').style.display = 'none';
+  $('fab').style.display = 'none'; $('refresh').style.display = 'none'; $('storeBtn').style.display = 'none';
   const err = $('passErr'); err.textContent = msg || ''; err.style.display = msg ? 'block' : 'none';
   setTimeout(() => $('pass').focus(), 50);
   if (!woke) { woke = true; call('ping').catch(() => {}); } // wakes Google up while she types
@@ -2574,7 +2872,7 @@ let woke = false;
 function showApp() {
   $('v-lock').classList.remove('show');
   document.querySelector('nav').style.display = '';
-  $('refresh').style.display = ''; $('availBtn').style.display = ''; $('annBtn').style.display = '';
+  $('refresh').style.display = ''; $('storeBtn').style.display = '';
   go(tab);
   if (VIEW0) {   // back to the same place after a refresh
     const v = VIEW0; VIEW0 = null;
