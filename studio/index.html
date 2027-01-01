@@ -137,9 +137,21 @@
   .acts .act.remind{ padding:7px 12px; font-size:13.5px; }
   .pill{ display:inline-block; border-radius:999px; padding:2px 10px; font-size:12.5px; font-weight:500; white-space:nowrap; }
   .p-Confirmed{ background:var(--blue-bg); color:var(--blue); }
+  .p-Review{ background:#E3EEEF; color:#2C5A61; }
   .p-progress{ background:var(--purple-bg); color:var(--purple); } .p-Preview{ background:var(--amber-bg); color:var(--amber); }
   .p-Revision{ background:var(--red-bg); color:var(--red); } .p-Delivered{ background:var(--green-bg); color:var(--green); }
   .p-done{ display:inline-flex; align-items:center; gap:4px; }
+  .tag2.pvt{ background:#E3EEEF; color:#2C5A61; white-space:nowrap; }
+  .tag2.pvt.last{ background:#FFF1DC; color:#8A5410; }
+  .pvcount{ display:block; margin-top:6px; font-size:12.5px; font-weight:600; color:var(--muted); }
+  .lastpv{ background:#FFF6E8; border:1px solid #F2DDB8; border-radius:14px; padding:12px 14px; margin:6px 0 2px; }
+  .lastpv b{ display:block; font-size:14.5px; color:#7A4B0C; }
+  .lastpv small{ display:block; margin-top:3px; font-size:13px; color:#7A5A2E; line-height:1.4; }
+  .act.warnish{ color:#B0392F; }
+  .rfbox{ border:1px solid var(--line); border-radius:12px; padding:4px 12px; margin-top:6px; text-align:left; }
+  .rfbox > div{ display:flex; justify-content:space-between; gap:12px; padding:8px 0; font-size:14px; }
+  .rfbox > div + div{ border-top:1px solid var(--line); }
+  .rfbox .rftot b{ font-size:16px; }
   .lockednote{ display:flex; align-items:center; justify-content:center; gap:6px; margin:18px 0 4px; color:var(--muted); font-size:13.5px; text-align:center; }
   .p-New{ background:var(--green-bg); color:var(--green); } .p-Cancelled{ background:#EFEAE8; color:var(--muted); } .p-Waiting{ background:#EFEAE8; color:var(--muted); }
   .empty{ color:var(--muted); font-size:14.5px; padding:14px 16px; border:1px dashed var(--line); border-radius:16px; text-align:center; }
@@ -710,6 +722,20 @@ const SHOW = { 'Waiting for info': 'Missing details', 'Confirmed': 'New', 'In pr
                'Revision': 'Edits', 'Delivered': 'Delivered', 'Cancelled': 'Cancelled' };
 const OPEN = ['Waiting for info', 'Confirmed', 'In progress', 'Preview sent', 'Revision'];
 // Edits work: the customer asked for edits (in the backlog as "Revision", or picked up afterwards)
+// ---------- preview rounds ----------
+// every order includes 3 previews; each "Extra preview rounds" add-on (5 KD) adds 3 more
+const PV = () => (D && D.previews) || { included: 3, perExtra: 3, cancelFee: 0.25 };
+const roundsPrice = () => ((((D && D.addons) || []).find((a) => a.id === 'rounds')) || { price: 5 }).price;
+const previewNo = (o) => (Number(o.revisions) || 0) + 1;                     // the preview being made / with the customer
+const previewsAllowed = (o) => PV().included + ((typeof addonsOn === 'function' ? (addonsOn(o).rounds || {}).qty : 0) || 0) * PV().perExtra;
+const isLastPreview = (o) => previewNo(o) >= previewsAllowed(o);
+// refund when a customer cancels after the last preview: what they paid, minus fast track, minus the fee
+function refundOf(o) {
+  const total = amountOf(o), paid = paidPart(o), fast = ((addonsOn(o).fast) || {}).amount || 0;
+  const fee = Math.round(Math.max(0, total - fast) * PV().cancelFee * 1000) / 1000;
+  const keep = Math.min(paid, fast + fee);
+  return { total, paid, fast: Math.min(paid, fast), fee: Math.max(0, keep - Math.min(paid, fast)), refund: Math.round((paid - keep) * 1000) / 1000 };
+}
 const isEdits = (o) => o.status === 'Revision' || (o.status === 'In progress' && o.revisions > 0 && !!o.revDue);
 const isWork = (o) => o.status === 'Confirmed' || o.status === 'In progress' || o.status === 'Revision';
 const dueOf = (o) => (isEdits(o) ? (o.revDue || o.due) : o.due);
@@ -726,14 +752,17 @@ const TYPES = [['All', 'All'], ['Fast', '⚡ Fast track'], ['Template', 'Templat
 const ofType = (o) => type === 'All' || (type === 'Edits' ? isEdits(o) : type === 'Fast' ? fastOpen(o) : o.service === type);
 // Fast track: due within 24 hours, any day of the week
 const fastOpen = (o) => !!o.fast && ['Waiting for info', 'Confirmed', 'In progress', 'Preview sent'].includes(o.status) && !isEdits(o);
-// The six stages (plus All). Missing details sits in With customer; edits sit in Backlog until picked up.
+// The stages (plus All). An order in preview rounds stays in In review until it's approved.
+const inReview = (o) => o.status === 'Preview sent' || o.status === 'Revision' || (o.status === 'In progress' && isEdits(o));
 function STAGES(isNew) {
   return {
     'All': () => true,
     'New': isNew,
-    'With customer': (o) => !isNew(o) && (o.status === 'Preview sent' || o.status === 'Waiting for info'),
-    'In progress': (o) => !isNew(o) && o.status === 'In progress',
-    'Backlog': (o) => !isNew(o) && (o.status === 'Confirmed' || o.status === 'Revision'),
+    // previews and edits stay together in one place until approved, so an order doesn't jump around between rounds
+    'In review': (o) => !isNew(o) && inReview(o),
+    'Missing details': (o) => !isNew(o) && o.status === 'Waiting for info',
+    'In progress': (o) => !isNew(o) && o.status === 'In progress' && !inReview(o),
+    'Backlog': (o) => !isNew(o) && o.status === 'Confirmed',
     // anything picked up (or delivered) that isn't fully paid yet: link sent, not paid, or partially paid
     'Pending payment': (o) => o.payment !== 'Paid' && (o.status === 'Delivered' || PICKED.includes(o.status)),
     'Done': (o) => o.status === 'Delivered' && o.payment === 'Paid',
@@ -799,7 +828,7 @@ const SAMPLE = (() => {
     mk(1004, 'Maryam H.', 'Template', 'Confirmed', today),
     mk(1005, 'Dana Q.', 'Custom design', 'In progress', wd[2], { notes: 'Ordered on the website (Arabic)', payment: 'Paid' }),
     mk(1006, 'Latifa M.', 'Template', 'Revision', past(2), { revDue: today, revisions: 1, firstSent: past(2) }),
-    mk(1007, 'Hessa B.', 'Template', 'Preview sent', past(1), { firstSent: past(1), payment: 'Paid' }),
+    mk(1007, 'Hessa B.', 'Template', 'Preview sent', past(1), { firstSent: past(3), payment: 'Paid', revisions: 2 }),
     mk(1008, 'Reem S.', 'Custom design', 'Confirmed', wd[1], { told: 'No', received: today, notes: 'Ordered on the website (Arabic)' }),
     mk(1009, 'Abrar F.', 'Template', 'Confirmed', wd[2], { told: 'No', received: today, notes: 'Ordered on the website (English)' }),
     mk(1010, 'Shaikha T.', 'Template', 'Confirmed', wd[1]),
@@ -821,7 +850,9 @@ const SAMPLE = (() => {
     prices: { 'Custom design': 25, 'Template': 10, 'Custom logo': 5 },
     addons: [{ id: 'fast', name: 'Fast track (24 hrs)', price: 5, only: ['Template', 'Custom logo', 'Custom design'] }, { id: 'extra', name: 'Extra posts', price: 5, perItem: true, only: ['Template', 'Custom design'] },
              { id: 'color', name: 'Change colour', price: 10, only: ['Template'] }, { id: 'logo', name: 'Hand-drawn logo', price: 5, only: ['Template', 'Custom design'] },
-             { id: 'open', name: 'Open file', price: 5, only: ['Template', 'Custom design'] }, { id: 'name', name: 'Add name', price: 5, only: ['Custom logo'] }], orders: JSON.parse(JSON.stringify(orders)) });
+             { id: 'open', name: 'Open file', price: 5, only: ['Template', 'Custom design'] }, { id: 'name', name: 'Add name', price: 5, only: ['Custom logo'] },
+             { id: 'rounds', name: 'Extra preview rounds', price: 5, perItem: true, studioOnly: true, only: ['Template', 'Custom logo', 'Custom design'] }],
+    previews: { included: 3, perExtra: 3, cancelFee: 0.25 }, orders: JSON.parse(JSON.stringify(orders)) });
   var sampleOff = [], sampleAnn = [];
   return {
     checkPasscode: () => true,
@@ -875,6 +906,7 @@ const SAMPLE = (() => {
       if (r.action === 'preview' || r.action === 'delivered') o.firstSent = o.firstSent || today;
       if (r.action === 'revision') { o.status = 'Revision'; o.revisions++; o.revDue = wd[1]; }
       if (r.action === 'told') o.told = 'Yes';
+      if (r.action === 'refund') { o.status = 'Cancelled'; o.notes = (o.notes ? o.notes + '\n' : '') + r.value; }
       if (r.action === 'startpay') { o.status = 'In progress'; if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = r.value; }
       if (r.action === 'paylink') { if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = r.value; }
       if (r.action === 'remind') { const [y, m, d] = today.split('-'); o.notes = (o.notes ? o.notes + '\n' : '') + `Reminder sent ${d}/${m}/${y}`; }
@@ -933,6 +965,24 @@ function waLink(o, kind, extra) {
   if (!n) return '';
   return 'https://wa.me/' + n + (t ? '?text=' + encodeURIComponent(t) : '');
 }
+// The preview message follows the round: preview 1 of 3, 2 of 3 … and the last one gives the three choices
+function previewMsg(o, ar, first) {
+  const n = previewNo(o), A = previewsAllowed(o), left = A - n, pct = Math.round(PV().cancelFee * 100);
+  const fast = !!(addonsOn(o).fast), id = ID(o.no);
+  if (n >= A) {
+    return ar ? `أهلاً ${first}، هذه المعاينة الأخيرة لطلبك رقم ${id} 🤍 (المعاينة ${n} من ${A})\nهذه آخر جولة تعديلات مشمولة. يرجى الرد بـ:\n1️⃣ موافقة: وسأرسل لك التصميم النهائي\n2️⃣ تعديلات إضافية: ${PV().perExtra} جولات إضافية مقابل ${roundsPrice()} د.ك\n3️⃣ إلغاء: وسأسترجع لك المبلغ المدفوع${fast ? ' بعد خصم رسوم التسليم السريع' : ''} ورسوم إلغاء ${pct}٪`
+              : `Hi ${first}, here's your final preview for order ${id} 🤍 (Preview ${n} of ${A})\nThis is the last round of changes included. Please reply with:\n1️⃣ Approve: I'll send you the final design\n2️⃣ More changes: ${PV().perExtra} more rounds for ${roundsPrice()} KD\n3️⃣ Cancel: I'll refund what you paid${fast ? ', minus the fast-track charge' : ''} and a ${pct}% cancellation fee`;
+  }
+  const cnt = ar ? `\n(المعاينة ${n} من ${A} · ${left === 1 ? 'متبقية جولة تعديل واحدة' : 'متبقي ' + left + ' جولات تعديل'})` : `\n(Preview ${n} of ${A} · ${left} more round${left === 1 ? '' : 's'} of changes included)`;
+  if (o.service === 'Custom design' && n === 1) {   // the first design options count as preview 1
+    return (ar ? `أهلاً ${first}، خيارات التصميم لطلبك رقم ${id} جاهزة 🤍\nيرجى اختيار التصميم الذي يعجبك بالرد على صورته.\nإذا رغبت بأي تعديلات، أرسلها كلها في رسالة واحدة مع اختيارك، ويرجى أيضًا مراجعة الأسماء والتواريخ والتهجئة.`
+               : `Hi ${first}, the design options for your order ${id} are ready 🤍\nPlease choose the one you like by replying to its picture.\nIf you'd like any changes, send them all in one message with your choice, and please check the names, dates and spelling too.`) + cnt;
+  }
+  if (n === 1) return (ar ? `أهلاً ${first}، المعاينة لطلبك رقم ${id} جاهزة 🤍\nيرجى مراجعة الأسماء والتواريخ والتهجئة، وإرسال كل التعديلات في رسالة واحدة.`
+                         : `Hi ${first}, your preview for order ${id} is ready 🤍\nPlease check all names, dates and spelling, and send all changes in one message.`) + cnt;
+  return (ar ? `أهلاً ${first}، التعديلات على طلبك رقم ${id} جاهزة 🤍\nيرجى المراجعة، والرد بالموافقة أو إرسال أي تعديلات في رسالة واحدة.`
+             : `Hi ${first}, the edits on order ${id} are ready 🤍\nPlease have a look and reply "approved", or send any changes in one message.`) + cnt;
+}
 function waText(o, kind, extra) {
   extra = extra || {};
   const ar = isAr(o), first = (o.name || '').split(' ')[0];
@@ -943,13 +993,12 @@ function waText(o, kind, extra) {
   const T = {
     confirm: ar ? `أهلاً ${first}! شكرًا لطلبك من by.fjk 🤍\nتم حجز موعد تسليم ${svc} بتاريخ ${date}.\nرقم الطلب: ${ID(o.no)}`
                 : `Hi ${first}! Thank you for your order with by.fjk 🤍\nYour ${svc} is booked for delivery on ${date}.\nOrder ${ID(o.no)}`,
-    preview: o.service === 'Custom design'   // custom designs: a few options to choose from
-      ? (ar ? `أهلاً ${first}، خيارات التصميم لطلبك رقم ${ID(o.no)} جاهزة 🤍\nيرجى اختيار التصميم الذي يعجبك بالرد على صورته.\nإذا رغبت بأي تعديلات، أرسلها كلها في رسالة واحدة مع اختيارك، ويرجى أيضًا مراجعة الأسماء والتواريخ والتهجئة.`
-            : `Hi ${first}, the design options for your order ${ID(o.no)} are ready 🤍\nPlease choose the one you like by replying to its picture.\nIf you'd like any changes, send them all in one message with your choice, and please check the names, dates and spelling too.`)
-      : (ar ? `أهلاً ${first}، المعاينة لطلبك رقم ${ID(o.no)} جاهزة 🤍\nيرجى مراجعة الأسماء والتواريخ والتهجئة، وإرسال كل التعديلات في رسالة واحدة.`
-            : `Hi ${first}, your preview for order ${ID(o.no)} is ready 🤍\nPlease check all names, dates and spelling, and send all changes in one message.`),
-    edits: ar ? `أهلاً ${first}، التعديلات على طلبك رقم ${ID(o.no)} جاهزة 🤍\nيرجى المراجعة وإبلاغي إن كان كل شيء مناسبًا.`
-               : `Hi ${first}, the edits on order ${ID(o.no)} are ready 🤍\nPlease have a look and let me know if everything is good.`,
+    preview: previewMsg(o, ar, first),
+    edits: previewMsg(o, ar, first),
+    refund: (() => { const r = extra.refund || refundOf(o);
+      if (!r.paid) return ar ? `أهلاً ${first}، حسب طلبك تم إلغاء طلبك رقم ${ID(o.no)}.\nشكرًا لتفهمك 🤍` : `Hi ${first}, as requested, your order ${ID(o.no)} is now cancelled.\nThank you for understanding 🤍`;
+      return ar ? `أهلاً ${first}، حسب طلبك تم إلغاء طلبك رقم ${ID(o.no)}.\nسيتم استرجاع ${r.refund} د.ك (المبلغ المدفوع ${r.paid} د.ك${r.fast ? '، بعد خصم رسوم التسليم السريع ' + r.fast + ' د.ك' : ''}${r.fee ? ' ورسوم الإلغاء ' + r.fee + ' د.ك' : ''}).\nشكرًا لتفهمك 🤍`
+                : `Hi ${first}, as requested, your order ${ID(o.no)} is now cancelled.\nI'll refund ${r.refund} KD (you paid ${r.paid} KD${r.fast ? ', minus the fast-track charge of ' + r.fast + ' KD' : ''}${r.fee ? ' and the ' + Math.round(PV().cancelFee * 100) + '% cancellation fee of ' + r.fee + ' KD' : ''}).\nThank you for understanding 🤍`; })(),
     pay: ar ? `أهلاً ${first}! بدأت العمل على طلبك رقم ${ID(o.no)} 🤍\nلتأكيد الطلب، يرجى إتمام الدفع${amt ? ' بقيمة ' + amt + ' د.ك' : ''} عبر الرابط:\n${link || '[رابط الدفع]'}\nشكرًا لك!`
             : `Hi ${first}! I've started working on your order ${ID(o.no)} 🤍\nTo confirm it, please complete the payment${amt ? ' of ' + amt + ' KD' : ''} here:\n${link || '[payment link]'}\nThank you!`,
     final: ar ? `التصميم النهائي لطلبك رقم ${ID(o.no)} جاهز 🤍 شكرًا لاختيارك by.fjk.\nيرجى العلم أن هذه هي النسخة النهائية المعتمدة، ولا يمكن إجراء أي تعديلات بعد التسليم.` + (finalLink ? `\nتذكير بسيط: يرجى إتمام الدفع عبر الرابط:\n${finalLink}` : '\nيسعدني أن تشاركي التصميم وتذكري @by.fjk على إنستغرام.')
@@ -963,9 +1012,13 @@ function waText(o, kind, extra) {
       const fastL = extra.fast ? (ar ? '\nسيكون طلبك جاهزًا الآن خلال ٢٤ ساعة.' : '\nYour order will now be ready within 24 hours.') : '';
       const pay = link ? (ar ? `\nيرجى إتمام الدفع${amt ? ' بقيمة ' + amt + ' د.ك' : ''} عبر الرابط:\n${link}\nشكرًا لك!` : `\nPlease complete the payment${amt ? ' of ' + amt + ' KD' : ''} here:\n${link}\nThank you!`) : '';
       const refund = extra.refund ? (ar ? `\nسيتم استرجاع الفرق (${extra.refund} د.ك) لك.` : `\nThe difference of ${extra.refund} KD will be refunded to you.`) : '';
-      return head.replace(/\s+(?=🤍)/, ' ').replace(/\s{2,}/g, ' ') + fastL + total + pay + refund;
+      const roundsL = extra.rounds ? (ar ? '\nبعد الدفع، أرسل لي كل التعديلات في رسالة واحدة وسأبدأ عليها 🤍' : '\nOnce it\'s paid, send me all your changes in one message and I\'ll get started.') : '';
+      return head.replace(/\s+(?=🤍)/, ' ').replace(/\s{2,}/g, ' ') + fastL + total + pay + refund + roundsL;
     })(),
-    remind: o.service === 'Custom design' && !(Number(o.revisions) > 0)
+    remind: isLastPreview(o)
+      ? (ar ? `أهلاً ${first}، أتابع معك بخصوص المعاينة الأخيرة لطلبك رقم ${ID(o.no)} 🤍\nيرجى الرد بـ 1️⃣ موافقة، أو 2️⃣ تعديلات إضافية (${PV().perExtra} جولات مقابل ${roundsPrice()} د.ك)، أو 3️⃣ إلغاء مع استرجاع المبلغ.`
+            : `Hi ${first}, just a gentle follow-up on the final preview for order ${ID(o.no)} 🤍\nPlease reply with 1️⃣ approve, 2️⃣ more changes (${PV().perExtra} rounds for ${roundsPrice()} KD), or 3️⃣ cancel with a refund.`)
+      : o.service === 'Custom design' && !(Number(o.revisions) > 0)
       ? (ar ? `أهلاً ${first}، أتابع معك بخصوص خيارات التصميم لطلبك رقم ${ID(o.no)} 🤍\nيرجى إبلاغي بالتصميم الذي اخترته بالرد على صورته، وإرسال أي تعديلات في رسالة واحدة.`
             : `Hi ${first}, just a gentle follow-up on the design options for order ${ID(o.no)} 🤍\nPlease let me know which one you'd like by replying to its picture, and send any changes in one message.`)
       : (ar ? `أهلاً ${first}، أتابع معك بخصوص ${Number(o.revisions) > 0 ? 'التعديلات على' : 'معاينة'} طلبك رقم ${ID(o.no)} 🤍\nإذا كان كل شيء مناسبًا، يرجى الرد بكلمة "موافق" لأجهّز التصميم النهائي، أو أرسل التعديلات في رسالة واحدة.`
@@ -987,6 +1040,7 @@ function payTag(o) {
 function pill(status, o) {
   if (o && o.told === 'No' && status !== 'Cancelled') return '<span class="pill p-New">New</span>';
   if (o && status === 'Delivered') return o.payment === 'Paid' ? '<span class="pill p-Delivered p-done"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Done</span>' : '<span class="pill p-Revision">Pending payment</span>';
+  if (o && inReview(o)) return '<span class="pill p-Review">In review</span>';
   const cls = { 'Confirmed': 'p-Confirmed', 'In progress': 'p-progress', 'Preview sent': 'p-Preview', 'Revision': 'p-Revision',
                 'Delivered': 'p-Delivered', 'Cancelled': 'p-Cancelled', 'Waiting for info': 'p-Waiting' }[status] || 'p-Waiting';
   return `<span class="pill ${cls}">${esc(SHOW[status] || status || 'No status')}</span>`;
@@ -997,9 +1051,9 @@ function nextStep(o) {
   return ({
     'Waiting for info': { label: 'Details received', long: 'Details received', action: 'confirm' },
     'Confirmed': { label: 'Pick up', long: 'Pick up & send payment link', action: 'start' },
-    'In progress': isEdits(o) ? { label: 'Send edits', long: 'Send edits on WhatsApp', action: 'preview', wa: 'edits' }
+    'In progress': isEdits(o) ? { label: 'Share preview', long: 'Share preview on WhatsApp', action: 'preview', wa: 'edits' }
                               : { label: 'Share preview', long: 'Share preview on WhatsApp', action: 'preview', wa: 'preview' },
-    'Revision': { label: 'Pick up', long: 'Pick up the edits', action: 'start' },
+    'Revision': { label: 'Share preview', long: 'Share preview on WhatsApp', action: 'preview', wa: 'edits' },
     'Preview sent': { label: 'Customer replied', long: 'Customer replied', action: 'reply' },
     'Delivered': o.payment === 'Paid' ? null : { label: 'Mark paid', long: 'Mark paid', action: 'paid' },
   })[o.status] || null;
@@ -1046,6 +1100,12 @@ function lastReminder(o) {
   return last;
 }
 const daysAgo = (iso) => Math.round((new Date(D.today + 'T12:00') - new Date(iso + 'T12:00')) / 864e5);
+function pvTag(o) {   // which preview the customer is on: "Preview 2/3", amber on the last included one
+  if (!['In progress', 'Preview sent', 'Revision'].includes(o.status)) return '';
+  const n = previewNo(o), A = previewsAllowed(o), withC = o.status === 'Preview sent';
+  const who = !inReview(o) ? '' : withC ? ' · waiting' : ' · edits';
+  return `<span class="tag2 pvt${n >= A && withC ? ' last' : ''}">Preview ${n}/${A}${who}</span>`;
+}
 function waitTag(o) {
   if (o.status !== 'Preview sent') return '';
   const r = lastReminder(o);
@@ -1069,7 +1129,7 @@ function taskRow(o, opts) {
   // the stage shows on every list (Focus too), so she always sees what's picked up
   const tags = (fastOpen(o) ? '<span class="tag2 fast">⚡ Fast track</span>' : '') + pill(o.status, o) + (isLate ? '<span class="tag2 late">Late</span>' : '') +
                (isEdits(o) && o.status === 'In progress' ? '<span class="tag2">Edits</span>' : '') +
-               payTag(o) + waitTag(o) + (opts.tag ? `<span class="tag2 ${opts.tag.indexOf('Submit') === 0 ? 'submit' : ''}">${esc(opts.tag)}</span>` : '') +
+               payTag(o) + pvTag(o) + waitTag(o) + (opts.tag ? `<span class="tag2 ${opts.tag.indexOf('Submit') === 0 ? 'submit' : ''}">${esc(opts.tag)}</span>` : '') +
                // paid before pick-up (e.g. an existing order): still show it
                (opts.status && o.payment === 'Paid' && !PICKED.includes(o.status) && o.status !== 'Delivered' ? '<span class="tag2 paid">Paid</span>' : '');
   const href = step && step.wa ? waLink(o, step.wa) : '';
@@ -1291,9 +1351,10 @@ function renderOrders() {
   // grouped by stage, in the order she acts on them; inside a group: fast track, then the nearest due date
   const GROUPS = [
     ['New', isNew],
-    ['With customer', (o) => o.status === 'Preview sent' || o.status === 'Waiting for info'],
+    ['In review', inReview],
+    ['Missing details', (o) => o.status === 'Waiting for info'],
     ['In progress', (o) => o.status === 'In progress'],
-    ['Backlog', (o) => o.status === 'Confirmed' || o.status === 'Revision'],
+    ['Backlog', (o) => o.status === 'Confirmed'],
     ['Pending payment', (o) => o.status === 'Delivered' && o.payment !== 'Paid'],
     ['Done', (o) => o.status === 'Delivered' && o.payment === 'Paid'],
     ['Cancelled', (o) => o.status === 'Cancelled'],
@@ -1302,7 +1363,9 @@ function renderOrders() {
   const groupOf = (o) => { const i = GROUPS.findIndex(([, f]) => f(o)); return i < 0 ? GROUPS.length : i; };
   const byDue = (a, b) => (fastOpen(b) ? 1 : 0) - (fastOpen(a) ? 1 : 0) || ((dueOf(a) || '9') > (dueOf(b) || '9') ? 1 : (dueOf(a) || '9') < (dueOf(b) || '9') ? -1 : 0);
   const newest = (a, b) => ((dueOf(b) || o0(b)) > (dueOf(a) || o0(a)) ? 1 : (dueOf(b) || o0(b)) < (dueOf(a) || o0(a)) ? -1 : b.row - a.row);
-  list.sort((a, b) => groupOf(a) - groupOf(b) || (groupOf(a) >= 5 ? newest(a, b) : byDue(a, b)));
+  const steady = (a, b) => (o0(a) > o0(b) ? 1 : o0(a) < o0(b) ? -1 : a.row - b.row);
+  const gDone = GROUPS.findIndex(([k]) => k === 'Pending payment'), gRev = GROUPS.findIndex(([k]) => k === 'In review');
+  list.sort((a, b) => groupOf(a) - groupOf(b) || (groupOf(a) === gRev ? steady(a, b) : groupOf(a) >= gDone ? newest(a, b) : byDue(a, b)));
   const late = (o) => isWork(o) && dueOf(o) && dueOf(o) < D.today;
   $('l-orders').innerHTML = list.length ? list.map((o) => taskRow(o, { status: true, late: late(o) })).join('') : '<div class="empty">No orders here.</div>';
 }
@@ -1331,7 +1394,7 @@ function renderDash() {
   renderTracking();
   const isNew = (o) => o.told === 'No' && o.status !== 'Cancelled';
   const SS = STAGES(isNew);
-  const ST = ['New', 'Backlog', 'In progress', 'With customer', 'Pending payment'].map((k) => [k, SS[k]]);
+  const ST = ['New', 'Backlog', 'In progress', 'In review', 'Missing details', 'Pending payment'].map((k) => [k, SS[k]]);
   const st = ST.map(([l, f]) => ({ label: l, value: D.orders.filter(f).length }));
   bars('stageRows', st, Math.max(1, ...st.map((r) => r.value)), (r) => r.value);
   $('stageRows').querySelectorAll('.hrow').forEach((el, i) => { el.style.cursor = 'pointer'; el.dataset.goFilter = st[i].label; });
@@ -1379,7 +1442,7 @@ function renderTracking() {
 let addSvc = '';
 // ----- add-ons and amount on the add form
 let addPicked = [], amtTouched = false;
-const addonsForSvc = () => ((D && D.addons) || []).filter((d) => addSvc && (!d.only || !d.only.length || [].concat(d.only).includes(addSvc)));
+const addonsForSvc = () => ((D && D.addons) || []).filter((d) => addSvc && !d.studioOnly && (!d.only || !d.only.length || [].concat(d.only).includes(addSvc)));
 function workedAmount() {
   if (!addSvc) return '';
   let t = ((D && D.prices) || {})[addSvc] || 0;
@@ -1429,14 +1492,16 @@ function renderAdd() {
 let mPeriod = (VIEW0 && VIEW0.mPeriod) || 'month';
 const kd = (v) => (Math.round(v * 1000) / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' KD';
 const kd1 = (v) => (Math.round(v * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' KD';   // averages
-const amountOf = (o) => Number(priceOf(o)) || 0;
+// a cancelled order keeps only what wasn't refunded (the "Kept after cancelling" note): that is still income
+const keptOf = (o) => { const m = String(o.notes || '').match(/Kept after cancelling:\s*([\d.]+)/i); return m ? Number(m[1]) || 0 : 0; };
+const amountOf = (o) => o.status === 'Cancelled' ? keptOf(o) : Number(priceOf(o)) || 0;
 const addonsOf = (o) => { const m = String(o.details || '').match(/Add-ons:([\s\S]*?)(?:\nPrice:|$)/i); let t = 0;
   if (m) (m[1].match(/\+\s*([\d.]+)\s*KD/gi) || []).forEach((x) => { t += Number(x.replace(/[^\d.]/g, '')) || 0; }); return t; };
 // What's already in: all of it when Paid; for a partly paid order, the last "Paid so far: X KD" note
-const paidPart = (o) => { const a = amountOf(o); if (o.payment === 'Paid') return a; if (o.payment !== 'Deposit') return 0;
+const paidPart = (o) => { const a = amountOf(o); if (o.status === 'Cancelled' || o.payment === 'Paid') return a; if (o.payment !== 'Deposit') return 0;
   const m = String(o.notes || '').match(/Paid so far:\s*([\d.]+)/gi); return m ? Math.min(a, Number(m[m.length - 1].replace(/[^\d.]/g, '')) || 0) : 0; };
 const restOf = (o) => Math.max(0, amountOf(o) - paidPart(o));
-const payState = (o) => o.payment === 'Paid' ? 'paid' : (PICKED.includes(o.status) || o.status === 'Delivered') ? 'unpaid' : 'up';
+const payState = (o) => o.payment === 'Paid' || o.status === 'Cancelled' ? 'paid' : (PICKED.includes(o.status) || o.status === 'Delivered') ? 'unpaid' : 'up';
 function countUp(el, to, fmt) {
   const from = Number(el.dataset.v || 0), t0 = performance.now(), dur = 800; el.dataset.v = to;
   const step = (now) => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
@@ -1462,7 +1527,7 @@ function renderMoney(animate) {
   const m3 = (() => { const d = new Date(t + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 2); return d.toISOString().slice(0, 7); })();
   const inP = (o) => { const r = o.received || o.due || ''; if (!r) return mPeriod === 'all';
     return mPeriod === 'all' || (mPeriod === 'month' && r.slice(0, 7) === ym) || (mPeriod === '3m' && r.slice(0, 7) >= m3) || (mPeriod === 'year' && r.slice(0, 4) === t.slice(0, 4)); };
-  const live = D.orders.filter((o) => o.status !== 'Cancelled');
+  const live = D.orders.filter((o) => o.status !== 'Cancelled' || keptOf(o) > 0);
   const priced = live.filter((o) => amountOf(o) > 0);
   const sel = priced.filter(inP);
   const sum = (arr) => arr.reduce((n, o) => n + amountOf(o), 0);
@@ -1569,10 +1634,16 @@ function openSheet(no) {
   const linkify = (s) => esc(s).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">open photo</a>');
   const stepHref = step && step.wa ? waLink(o, step.wa) : '';
   const finalHref = waLink(o, 'final');
+  const pvLine = ['In progress', 'Preview sent', 'Revision'].includes(o.status)
+    ? `<span class="pvcount">Preview ${previewNo(o)} of ${previewsAllowed(o)}</span>` : '';
   const primary = step && step.action === 'reply'
     ? `<div class="sub" style="margin:4px 0 0">The customer has the preview. What did they say?</div>
        <a class="act wa big-act" data-act="delivered" data-no="${esc(o.no)}" ${finalHref ? `href="${esc(finalHref)}" target="_blank" rel="noopener"` : 'href="#"'}>Approved · send final</a>
-       <button class="act soft big-act" data-act="revision" data-no="${esc(o.no)}" type="button">Wants edits</button>
+       ${isLastPreview(o)
+         ? `<div class="lastpv"><b>That was the last included preview (${previewNo(o)} of ${previewsAllowed(o)})</b><small>If they want more changes, add ${PV().perExtra} more rounds for ${roundsPrice()} KD, or cancel with a refund.</small></div>
+            <button class="act soft big-act" data-act="morerounds" data-no="${esc(o.no)}" type="button">More changes · +${roundsPrice()} KD for ${PV().perExtra} rounds</button>
+            <button class="act soft big-act warnish" data-act="cancelrefund" data-no="${esc(o.no)}" type="button">Cancel &amp; refund</button>`
+         : `<button class="act soft big-act" data-act="revision" data-no="${esc(o.no)}" type="button">Wants edits · ${previewsAllowed(o) - previewNo(o)} ${previewsAllowed(o) - previewNo(o) === 1 ? 'round' : 'rounds'} left</button>`}
        ${waNum(o.whatsapp) ? `<a class="act remind big-act" data-act="remind" data-no="${esc(o.no)}" href="${esc(waLink(o, 'remind'))}" target="_blank" rel="noopener" style="justify-content:center">${BELL}<span>No reply yet? Send a reminder</span></a>
        ${lastReminder(o) ? `<div class="sub" style="margin:2px 0 0;font-size:13px;text-align:center">Last reminder: ${esc(fmt(lastReminder(o)))}</div>` : ''}` : ''}`
     : step ? (stepHref
@@ -1585,7 +1656,7 @@ function openSheet(no) {
       <button class="icon-btn" id="closeSheet" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="meta">
-      <div><span>Status</span>${pill(o.status, o)}</div>
+      <div><span>Status</span>${pill(o.status, o)}${pvLine}</div>
       ${OPEN.includes(o.status)
         ? `<div class="editbox" id="dateBox"><span>Estimated delivery date</span>
              <b>${o.due ? esc(fmt(o.due, 'long')) : 'Tap to set'}</b><em><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg> Tap to change</em>
@@ -1597,10 +1668,10 @@ function openSheet(no) {
       <span class="pbi" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
       <span class="pbt"><b>Edit add-ons</b><small>${(() => { const on = addonsFor(o).filter((d) => hasAddon(o, d)).map(addonLabel); return on.length ? 'On the order: ' + esc(on.join(', ')) : 'Add fast track, ' + esc(addonsFor(o).filter((d) => d.id !== 'fast').map((d) => addonLabel(d).toLowerCase()).slice(0, 2).join(', ')) + '…'; })()}</small></span>
       <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}
-    ${o.payment !== 'Paid' && (o.payment === 'Link sent' || o.payLink) && PICKED.concat(['Delivered']).includes(o.status) ? `<div class="paybox">
+    ${o.payment !== 'Paid' && PICKED.concat(['Delivered']).includes(o.status) ? `<div class="paybox">
       <span class="pbi" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg></span>
-      <span class="pbt"><b>Payment link</b><small>${!o.payLink ? 'Link not saved' : o.payment === 'Deposit' ? 'Partially paid · rest not paid yet' : 'Not paid yet'}</small></span>
-      <button type="button" class="pbb" data-act="resendpay" data-no="${esc(o.no)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>${o.payLink ? 'Resend' : 'Make & send'}</button>
+      <span class="pbt"><b>Payment link</b><small>${!o.payLink ? (o.payment === 'Link sent' ? 'Link not saved' : 'Not sent yet') : o.payment === 'Deposit' ? 'Partially paid · rest not paid yet' : 'Not paid yet'}</small></span>
+      <button type="button" class="pbb" data-act="resendpay" data-no="${esc(o.no)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>${o.payLink ? 'Resend' : 'Send link'}</button>
       ${o.payLink ? `<button type="button" class="pbb" data-act="copylink" data-no="${esc(o.no)}" aria-label="Copy payment link"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copy</button>` : ''}</div>` : ''}
     ${primary ? (step.action === 'reply' ? primary : primary.replace('class="act', 'class="act big-act')) : ''}
     ${chat ? `<a class="act soft big-act" href="${esc(chat)}" target="_blank" rel="noopener">Message customer</a>` : ''}
@@ -1668,6 +1739,7 @@ function applyLocal(o, action, value) {
   if (action === 'preview' || action === 'delivered') o.firstSent = o.firstSent || D.today;
   if (action === 'revision') { o.status = 'Revision'; o.revisions = (Number(o.revisions) || 0) + 1; o.revDue = D.days.find((d) => d > D.today) || D.today; }
   if (action === 'told') o.told = 'Yes';
+  if (action === 'refund') { o.status = 'Cancelled'; o.notes = (o.notes ? o.notes + '\n' : '') + value; }
   if (action === 'startpay') { o.status = 'In progress'; if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = value; }
   if (action === 'paylink') { if (o.payment !== 'Paid' && o.payment !== 'Deposit') o.payment = 'Link sent'; o.payLink = value; }
   if (action === 'paid') o.payment = 'Paid';
@@ -1684,7 +1756,7 @@ function act(action, no, given) {
   if (action === 'date') { value = $('s-date').value; if (!value) return toast('Pick a date first', 'err'); }
   if (action === 'note') value = $('s-note').value;
   const doneMsg = { startpay: 'Picked up · payment link sent', paylink: 'Payment link sent again', told: 'Order accepted', confirm: 'Moved to backlog', start: 'Picked up', preview: 'Sent to customer', revision: 'Edits added to backlog',
-                    delivered: 'Delivered · pending payment', remind: 'Reminder sent', deposit: 'Marked as partially paid', cancel: 'Order cancelled', paid: 'Marked as paid', unpaid: 'Marked as not paid', date: 'Delivery date updated', note: 'Notes saved', waiting: 'Moved to missing details' };
+                    delivered: 'Delivered · pending payment', remind: 'Reminder sent', deposit: 'Marked as partially paid', cancel: 'Order cancelled', refund: 'Order cancelled · refund noted', paid: 'Marked as paid', unpaid: 'Marked as not paid', date: 'Delivery date updated', note: 'Notes saved', waiting: 'Moved to missing details' };
   // A status or payment change closes the order; notes and date edits keep it open
   if (action !== 'note' && action !== 'date' && action !== 'remind') closeSheet();
   applyLocal(o, action, value); render(); toast(doneMsg[action] || 'Saved');
@@ -1707,6 +1779,8 @@ document.addEventListener('click', (e) => {
       return;
     }
     if (ac === 'addaddon' && o) { e.preventDefault(); closeSheet(); return openAddon(o); }
+    if (ac === 'morerounds' && o) { e.preventDefault(); closeSheet(); return openAddon(o, 'rounds'); }
+    if (ac === 'cancelrefund' && o) { e.preventDefault(); return askRefund(o); }
     if (o && waNum(o.whatsapp)) {
       if (ac === 'start' && o.status === 'Confirmed' && o.payment !== 'Paid') { e.preventDefault(); closeSheet(); return openMsg('pay', o); }
       if (ac === 'preview') { e.preventDefault(); closeSheet(); return openMsg('share', o, isEdits(o) ? 'edits' : 'preview', 'preview'); }
@@ -1941,7 +2015,7 @@ let msgCtx = null, msgFiles = [], msgEdited = false;
 let noShare = false; try { noShare = localStorage.getItem('byfjk_noshare') === '1'; } catch (e) {}
 function openMsg(mode, o, kind, action) {
   msgCtx = { mode, no: o.no, kind: kind || 'pay', action: action || 'startpay' }; msgEdited = false;
-  const titles = { pay: msgCtx.action === 'paylink' ? 'Resend payment link' : 'Request payment', preview: 'Share preview', edits: 'Send edits', final: 'Send final design' };
+  const titles = { pay: msgCtx.action === 'paylink' ? (o.payLink ? 'Resend payment link' : 'Send payment link') : 'Request payment', preview: 'Share preview', edits: 'Share preview', final: 'Send final design' };
   const resend = msgCtx.action === 'paylink';
   const options = msgCtx.kind === 'preview' && o.service === 'Custom design';
   openFS('msg', options ? 'Share design options' : titles[msgCtx.kind]);
@@ -1997,10 +2071,26 @@ function openMsg(mode, o, kind, action) {
   $('msg-alt').textContent = mode === 'pay' ? 'Pick up without sending a message' : 'Already sent · just mark it';
   $('msg-alt').style.display = msgCtx.action === 'paylink' ? 'none' : '';
 }
+// Cancel after the last preview: show the sums, cancel with a note, and send the customer the breakdown
+function askRefund(o) {
+  const r = refundOf(o), kd3 = (v) => (Math.round(v * 1000) / 1000) + ' KD';
+  const rows = [['Paid by the customer', kd3(r.paid)]]
+    .concat(r.fast ? [['Fast track (not refunded)', '− ' + kd3(r.fast)]] : [])
+    .concat(r.fee ? [[Math.round(PV().cancelFee * 100) + '% cancellation fee', '− ' + kd3(r.fee)]] : []);
+  const html = `<div class="rfbox">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}
+      <div class="rftot"><span>Refund to the customer</span><b>${kd3(r.refund)}</b></div></div>
+    <p class="hint" style="margin:10px 0 0">${r.paid ? 'The order is cancelled and this is saved in its notes. Send the refund from Hesabe yourself.' : 'Nothing was paid, so there is nothing to refund.'}</p>`;
+  confirmBox('Cancel & refund?', html, waNum(o.whatsapp) ? 'Cancel & tell customer' : 'Cancel order', true, () => {
+    const note = `Cancelled after the last preview. Kept after cancelling: ${Math.round((r.paid - r.refund) * 1000) / 1000} KD` + (r.refund ? `\nRefund due: ${r.refund} KD` : '');
+    if (waNum(o.whatsapp)) window.open(waLink(o, 'refund'), '_blank', 'noopener');
+    act('refund', o.no, note);
+  });
+  $('m-no').textContent = 'Keep order';
+}
 function msgOrder() { return D.orders.find((x) => String(x.no) === String(msgCtx.no)); }
 
 // ---------- add an add-on to an order that already exists ----------
-const AR_ADDON = { fast: 'التسليم السريع', extra: 'منشورات إضافية', color: 'تغيير الألوان', logo: 'شعار مرسوم يدويًا', open: 'الملف المفتوح', name: 'إضافة الاسم' };
+const AR_ADDON = { rounds: 'جولات معاينة إضافية', fast: 'التسليم السريع', extra: 'منشورات إضافية', color: 'تغيير الألوان', logo: 'شعار مرسوم يدويًا', open: 'الملف المفتوح', name: 'إضافة الاسم' };
 var xWant = {}, xLinkTimer = 0;   // the add-ons the order should have afterwards: { id: qty }
 const addonsFor = (o) => ((D && D.addons) || []).filter((d) => !d.only || !d.only.length || [].concat(d.only).includes(o.service));
 // what's on the order now, read from its details: { id: { qty, amount } }
@@ -2016,10 +2106,11 @@ function addonsOn(o) {
 }
 const hasAddon = (o, d) => !!addonsOn(o)[d.id];
 const addonLabel = (d) => d.id === 'fast' ? 'Fast track' : String(d.name).replace(/ \(24 hrs\)/, '');
-function openAddon(o) {
-  msgCtx = { mode: 'addon', no: o.no, kind: 'addon', action: 'addon', items: '', itemsAr: '', rem: '', remAr: '', fast: false, total: null, refund: 0 }; msgEdited = false;
+function openAddon(o, more) {
+  msgCtx = { mode: 'addon', more: more || '', no: o.no, kind: 'addon', action: 'addon', items: '', itemsAr: '', rem: '', remAr: '', fast: false, total: null, refund: 0 }; msgEdited = false;
   const have = addonsOn(o); xWant = {}; addonsFor(o).forEach((d) => { xWant[d.id] = have[d.id] ? have[d.id].qty : 0; });
-  openFS('msg', 'Edit add-ons');
+  if (more) xWant[more] = (xWant[more] || 0) + 1;   // "More changes": one more pack of rounds, ready to send
+  openFS('msg', more ? 'More changes' : 'Edit add-ons');
   const f = document.createElement('div'); f.id = 'msgForm';
   f.innerHTML = `<p class="msgfor"><b>${esc(o.name)}</b> · ${esc(ID(o.no))} · ${esc(o.service)}${priceOf(o) ? ' · ' + esc(priceOf(o)) + ' KD' : ''}</p>
     <label class="l">Add-ons <span style="color:var(--muted);font-weight:400">switch on to add, off to remove</span></label><div class="addons" id="x-addons"></div>
@@ -2085,10 +2176,10 @@ function drawAddon(changed) {
   }).join('');
   const c = xChanges(o), price = Number(priceOf(o)) || 0, newTotal = price ? Math.max(0, price + c.delta) : null;
   const paid = paidPart(o), owe = newTotal == null ? Math.max(0, c.delta) : Math.max(0, newTotal - paid), refund = newTotal == null ? 0 : Math.max(0, paid - newTotal);
-  const nm = (x) => (x.d.perItem && x.n > 1 ? x.n + ' ' : '') + (x.d.id === 'fast' ? 'fast track' : x.d.id === 'extra' ? (x.n > 1 ? 'extra posts' : 'an extra post') : addonLabel(x.d).toLowerCase());
-  const nmAr = (x) => AR_ADDON[x.d.id] + (x.d.perItem && x.n > 1 ? ' (' + x.n + ')' : '');
+  const nm = (x) => x.d.id === 'rounds' ? x.n * PV().perExtra + ' more preview rounds' : (x.d.perItem && x.n > 1 ? x.n + ' ' : '') + (x.d.id === 'fast' ? 'fast track' : x.d.id === 'extra' ? (x.n > 1 ? 'extra posts' : 'an extra post') : addonLabel(x.d).toLowerCase());
+  const nmAr = (x) => x.d.id === 'rounds' ? x.n * PV().perExtra + ' جولات معاينة إضافية' : AR_ADDON[x.d.id] + (x.d.perItem && x.n > 1 ? ' (' + x.n + ')' : '');
   Object.assign(msgCtx, { items: c.add.map(nm).join(' and '), itemsAr: c.add.map(nmAr).join(' و'), rem: c.rem.map(nm).join(' and '), remAr: c.rem.map(nmAr).join(' و'),
-    fast: c.add.some((x) => x.d.id === 'fast'), total: c.add.length || c.rem.length ? newTotal : null, refund });
+    fast: c.add.some((x) => x.d.id === 'fast'), rounds: c.add.some((x) => x.d.id === 'rounds'), total: c.add.length || c.rem.length ? newTotal : null, refund });
   const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' KD';
   $('x-sum').innerHTML = c.add.length || c.rem.length
     ? `<span>Change <b>${sign(c.delta)}</b></span>${newTotal != null ? `<span>New total <b>${newTotal} KD</b></span>` : ''}${paid ? `<span>Paid so far <b>${paid} KD</b></span>` : ''}`
@@ -2161,7 +2252,7 @@ function fillMsg() {
   const withLink = !$('x-pay') || $('x-pay').checked;
   $('msg-text').value = waText(amt && withLink ? Object.assign({}, o, { details: 'Price: ' + amt + ' KD' }) : Object.assign({}, o, { details: '' }), msgCtx.kind,
     { link: $('msg-link') && withLink ? $('msg-link').value.trim() : '', items: isAr(o) ? msgCtx.itemsAr : msgCtx.items, removed: isAr(o) ? msgCtx.remAr : msgCtx.rem,
-      fast: msgCtx.fast, total: msgCtx.total, refund: msgCtx.refund });
+      fast: msgCtx.fast, rounds: msgCtx.rounds, total: msgCtx.total, refund: msgCtx.refund });
   if (msgCtx.kind !== 'addon') $('msg-text').value = waText(amt ? Object.assign({}, o, { details: 'Price: ' + amt + ' KD' }) : o, msgCtx.kind, { link: $('msg-link') ? $('msg-link').value.trim() : '' });
 }
 // Copying a picture lets WhatsApp open straight on the customer's chat: she just pastes it there
