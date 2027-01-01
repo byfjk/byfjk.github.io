@@ -98,6 +98,7 @@
   .dayDone{ position:relative; overflow:hidden; text-align:center; padding:22px 14px 14px; border-radius:22px; background:#F2F8F4; border:1px solid #D5E7DC; color:#1F5A40; }
   .ddTick{ width:52px; height:52px; margin:0 auto; border-radius:50%; background:#2E7D5B; color:#fff; display:flex; align-items:center; justify-content:center;
            box-shadow:0 0 0 7px rgba(46,125,91,.12); animation:pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  .ddTick.off{ background:#8FB59E; } .confetti.none{ display:none; }
   .ddTitle{ display:block; font-family:var(--serif); font-size:23px; font-weight:600; margin-top:12px; color:#1F4A36; letter-spacing:-.2px; }
   .ddSub{ margin:4px 0 0; font-size:13.5px; color:#4C7A63; line-height:1.5; }
   .ddRest{ margin:10px 0 4px; font-size:13.5px; color:#4C7A63; } .ddRest:empty{ display:none; }
@@ -1180,7 +1181,7 @@ function renderToday() {
   // 1. Submit: due that day (today also brings anything late)
   const over = D.orders.filter((o) => making(o) && dueOf(o) && dueOf(o) < t);
   const onDay = D.orders.filter((o) => making(o) && dueOf(o) === day);
-  const due = (isToday ? over.sort((a, b) => (dueOf(a) > dueOf(b) ? 1 : -1)) : []).concat(onDay).filter(ofType).sort(fastFirst);
+  let due = (isToday ? over.sort((a, b) => (dueOf(a) > dueOf(b) ? 1 : -1)) : []).concat(onDay).filter(ofType).sort(fastFirst);
   const when = isToday ? 'today' : 'on ' + short;
   $('h-due').innerHTML = 'Submit ' + esc(when) + (due.length ? ' <b class="count">· ' + due.length + '</b>' : '');
   $('hint-due').textContent = isToday ? 'Send these to the customer today.' : 'Due to the customer that day.';
@@ -1188,7 +1189,10 @@ function renderToday() {
 
   // 2. Work on: whole orders planned for that day, with their due dates
   const P = plan();
-  const workDay = isToday && !working ? P.days[0] : day;
+  const workDay = day;   // a day off shows its own (usually empty) list, never the next working day's
+  // on a day off, only what's actually planned that day (time-off work, fast track) shows; anything due or late
+  // waits for the next working day, where it's listed (tagged Late / Submit), so nothing appears twice
+  if (!working) { const onPlan = ((P.byDay[day]) || []).map((p) => String(p.o.no)); due = due.filter((o) => onPlan.includes(String(o.no)) || fastOpen(o)); }
   const dueNos = due.map((o) => o.no);
   let work = ((workDay && P.byDay[workDay]) || []).filter((p) => !dueNos.includes(p.o.no) && p.o.told !== 'No').map((p) => p.o).filter(ofType).sort(fastFirst);
   // Today's plan is fixed the first time she sees it. Room freed later (by finishing early) doesn't pull
@@ -1218,7 +1222,8 @@ function renderToday() {
     : !working && !isToday ? 'Day off. Nothing is planned for this day.'
     : isToday ? '' + (due.length ? '“Submit today” goes to the customer today. The rest keeps you on time.' : 'Planned for today so every order is ready on its due date.')
     : 'The plan as it stands now. It shifts as orders come in or move.';
-  const allDone = isToday && workDay === t && !due.length && !work.length && (lockedToday || []).length > 0;
+  const offDay = isToday && !working && !due.length && !work.length;
+  const allDone = isToday && workDay === t && !due.length && !work.length && ((lockedToday || []).length > 0 || offDay);
   const early = (o) => { const n = Math.round((new Date(dueOf(o) + 'T12:00:00Z') - new Date(t + 'T12:00:00Z')) / 864e5); return n <= 0 ? '' : n === 1 ? '1 day early' : n + ' days early'; };
   const furthest = ahead.reduce((m, o) => (dueOf(o) > m ? dueOf(o) : m), t);
   if (allDone) {
@@ -1234,16 +1239,18 @@ function renderToday() {
         <span class="ga-early">${esc(early(o))}</span></div>${btn}</div>`;
     };
     $('l-work').innerHTML = `<div class="dayDone" role="status">
-        <div class="confetti" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
-        <div class="ddTick" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-        <b class="ddTitle">Today’s plan is done</b>
-        <p class="ddSub">${sentNow} ${sentNow === 1 ? 'order' : 'orders'} sent · everything due today is with your customers</p>
+        <div class="confetti ${offDay ? 'none' : ''}" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+        <div class="ddTick ${offDay ? 'off' : ''}" aria-hidden="true">${offDay
+          ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>'
+          : '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}</div>
+        <b class="ddTitle">${offDay ? 'Enjoy your day off' : 'Today’s plan is done'}</b>
+        <p class="ddSub">${offDay ? 'Nothing is planned for today 🌿 Rest and recharge.' : `${sentNow} ${sentNow === 1 ? 'order' : 'orders'} sent · everything due today is with your customers`}</p>
         ${newWaiting ? `<button type="button" class="ddNew" data-go-new>${newWaiting} new ${newWaiting === 1 ? 'order' : 'orders'} to accept →</button>` : ''}
         ${ahead.length ? `<div class="ga">
           <div class="ga-head"><span class="ga-ic" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></span>
-            <span><b>Feeling fresh? Get ahead</b><small>Start now and you’re ahead until ${esc(shortDay(furthest))}</small></span></div>
+            <span><b>${offDay ? 'Feel like working? Get ahead' : 'Feeling fresh? Get ahead'}</b><small>Start now and you’re ahead until ${esc(shortDay(furthest))}</small></span></div>
           ${ahead.map(aheadRow).join('')}
-        </div>` : `<p class="ddRest">${newWaiting ? '' : 'Nothing else is waiting. Enjoy the rest of your day 🤍'}</p>`}
+        </div>` : `<p class="ddRest">${newWaiting || offDay ? '' : 'Nothing else is waiting. Enjoy the rest of your day 🤍'}</p>`}
       </div>`;
   } else {
     const subTag = (o) => (dueOf(o) < t ? '' : isToday ? 'Submit today' : isTmrw ? 'Submit tomorrow' : 'Submit that day');   // late ones already say "Late"
