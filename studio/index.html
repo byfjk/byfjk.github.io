@@ -753,7 +753,7 @@ const PAYMENT_LINK = '';
 // Her page for sending previews with the picture (the share menu is blocked inside Google's frame)
 const SEND_PAGE = 'https://byfjk.github.io/send/';
 // shown on the passcode screen and the Dashboard, so she can check every device has the latest Studio
-const STUDIO_VERSION = '1 Jan · v7';
+const STUDIO_VERSION = '2 Jan · v8';
 {
 // order types come from Store settings (gear icon); these three are used until the sheet answers
 const svcList = () => (D && D.store && D.store.products ? D.store.products.map((p) => p.id) : ['Template', 'Custom design', 'Custom logo']);
@@ -799,7 +799,7 @@ if (VIEW0 && Date.now() - (VIEW0.at || 0) < 30 * 60 * 1000) {
   if (['today', 'orders', 'dash', 'money', 'store'].includes(VIEW0.tab)) tab = VIEW0.tab;
   if (VIEW0.filter) filter = VIEW0.filter === 'Completed' ? 'Done' : VIEW0.filter; if (VIEW0.type) type = VIEW0.type;
 } else VIEW0 = null;
-const SHORT = { 'Template': 'Template', 'Custom design': 'Custom', 'Custom logo': 'Logo' };
+const SHORT = { 'Template': 'Template', 'Custom design': 'Custom', 'Custom logo': 'Logo', 'Edit request': 'Edit request' };
 const TYPES = () => [['All', 'All'], ['Fast', '⚡ Fast track']].concat(svcList().map((s) => [s, SHORT[s] || (productOf(s) || {}).en || s])).concat([['Edits', 'Edits']]);
 // "Edits" = orders where the customer asked for edits she still has to make
 const ofType = (o) => type === 'All' || (type === 'Edits' ? isEdits(o) : type === 'Fast' ? fastOpen(o) : o.service === type);
@@ -887,6 +887,8 @@ const SAMPLE = (() => {
     mk(1010, 'Shaikha T.', 'Template', 'Confirmed', wd[1]),
     mk(1011, 'Ghadeer N.', 'Custom design', 'Confirmed', wd[3]),
     mk(1014, 'Lulu K.', 'Template', 'Confirmed', wd[4]),
+    mk(1015, 'Bedour S.', 'Edit request', 'Confirmed', wd[1], { told: 'No', received: today, notes: 'Ordered on the website (English)',
+      details: 'Edits on order: FJK10122602\nChanges:\nPost 1 (4 changes, 10 KD):\n• Change names/text: Bedour & Faisal\n• New invitation post (same theme): Reception, Friday 6 Feb, 8 pm, Jumeirah\n• Change: Date to 5 February\n• Change: Gold text instead of rose\nPost 2 (1 change, 5 KD):\n• Change names/text: Thank you for coming\nPrice: 15 KD' }),
     mk(1012, 'Noor A.', 'Template', 'Confirmed', addDays(today, 1), { fast: true, told: 'No', received: today, notes: 'FAST TRACK (24 hrs)\nOrdered on the website (English)' }),
     mk(1012, 'Asma R.', 'Template', 'Waiting for info', '', { notes: 'Missing names' }),
   ];
@@ -902,6 +904,7 @@ const SAMPLE = (() => {
     products: [
       { id: 'Template', en: 'Template', ar: 'قالب جاهز', descEn: 'One of my ready designs, personalised with your details', descAr: 'أحد تصاميمي الجاهزة، مع بياناتك', price: 10, on: true, fast: true, fastPrice: 5, fastPerDay: 0, fastOff: true, points: 1, lead: 2, builtin: true },
       { id: 'Custom design', en: 'Custom design', ar: 'تصميم خاص', descEn: 'A design made just for you', descAr: 'تصميم يُصنع لك وحدك', price: 25, on: true, fast: true, fastPrice: 5, fastPerDay: 1, fastOff: true, points: 4, lead: 3, builtin: true },
+      { id: 'Edit request', en: 'Edits on my design', ar: 'تعديل على تصميمي', descEn: 'Changes on a design you ordered before: new names or text, or an invitation post in the same theme', descAr: 'تعديلات على تصميم طلبته من قبل', price: 5, perChanges: 3, on: true, fast: true, fastPrice: 5, fastPerDay: 0, fastOff: true, points: 1, lead: 1, builtin: true },
       { id: 'Custom logo', en: 'Custom logo', ar: 'شعار خاص', descEn: 'A personalised logo featuring your baby’s name or initials', descAr: 'شعار مخصص باسم طفلك أو الأحرف الأولى من اسمه', price: 5, on: true, fast: true, fastPrice: 5, fastPerDay: 0, fastOff: true, points: 4, lead: 3, builtin: true },
     ],
     addons: [
@@ -910,7 +913,7 @@ const SAMPLE = (() => {
       { id: 'logo', name: 'Hand-drawn logo', en: 'Hand-drawn logo', ar: 'شعار مرسوم يدويًا', hintEn: 'A logo drawn by hand for your occasion', hintAr: 'شعار يُرسم باليد لمناسبتك', prices: { 'Template': 5, 'Custom design': 5 }, builtin: true },
       { id: 'open', name: 'Open file', en: 'Open file', ar: 'ملف مفتوح', hintEn: 'Your logo in an editable file', hintAr: 'شعارك في ملف قابل للتعديل', prices: { 'Template': 5, 'Custom design': 5 }, builtin: true },
       { id: 'name', name: 'Add name', en: 'Add name', ar: 'إضافة اسم', hintEn: 'A name added to your logo', hintAr: 'إضافة اسم إلى الشعار', prices: { 'Custom logo': 5 }, builtin: true },
-      { id: 'rounds', name: 'Extra preview rounds', en: 'Extra preview rounds', ar: 'جولات معاينة إضافية', perItem: true, studioOnly: true, prices: { 'Template': 5, 'Custom design': 5, 'Custom logo': 5 }, builtin: true },
+      { id: 'rounds', name: 'Extra preview rounds', en: 'Extra preview rounds', ar: 'جولات معاينة إضافية', perItem: true, studioOnly: true, prices: { 'Template': 5, 'Custom design': 5, 'Custom logo': 5, 'Edit request': 5 }, builtin: true },
     ],
     schedule: { pattern: '0000110', perDay: 6.4, editPoints: 0.5 },
   };
@@ -1068,7 +1071,8 @@ function waText(o, kind, extra) {
   const ar = isAr(o), first = (o.name || '').split(' ')[0];
   const amt = priceOf(o), link = extra.link || '';
   const finalLink = o.payment === 'Paid' ? '' : (o.payLink || PAYMENT_LINK);
-  const svc = ar ? (productOf(o.service) || {}).ar || AR_SVC[o.service] || o.service : ((productOf(o.service) || {}).en || o.service).toLowerCase();
+  const svc = o.service === 'Edit request' ? (ar ? 'طلب التعديل' : 'edit request')   // reads better in the messages than the page name
+    : ar ? (productOf(o.service) || {}).ar || AR_SVC[o.service] || o.service : ((productOf(o.service) || {}).en || o.service).toLowerCase();
   const date = ar ? fmtAr(o.due) : fmt(o.due, 'long');
   const T = {
     confirm: ar ? `أهلاً ${first}! شكرًا لطلبك من by.fjk 🤍\nتم حجز موعد تسليم ${svc} بتاريخ ${date}.\nرقم الطلب: ${ID(o.no)}`
@@ -2212,9 +2216,9 @@ function renderStore() {
   ST = freshStore();
   $('stProducts').innerHTML = ST.products.map((p, i) => {
     const bits = [p.on ? '' : 'Hidden from the order page', p.fast ? '⚡ Fast track +' + (p.fastPrice || 0) + ' KD' + (Number(p.fastPerDay) > 0 ? ' · ' + p.fastPerDay + ' a day' : '') : 'No fast track',
-      (p.points != null ? p.points + ' pts' : '') + (p.lead != null ? ' · ' + p.lead + ' days lead' : '')].filter(Boolean);
+      (p.points != null ? p.points + ' pts' : '') + (p.lead != null ? ' · ' + p.lead + (Number(p.lead) === 1 ? ' day lead' : ' days lead') : '')].filter(Boolean);
     return `<div class="strow ${p.on ? '' : 'off'}" role="button" tabindex="0" data-stp="${i}"><label class="switch sttog" title="${p.on ? 'On the order page' : 'Hidden from the order page'}"><input type="checkbox" data-ston="${i}" ${p.on ? 'checked' : ''} aria-label="Show ${esc(p.en || p.id)} on the order page"><span></span></label>
-      <span class="t"><b>${esc(p.en || p.id)}</b><small>${esc(bits.join(' · '))}</small></span><span class="pr">${esc(kdTxt(p.price))}</span><span class="chev">›</span></div>`;
+      <span class="t"><b>${esc(p.en || p.id)}</b><small>${esc(bits.join(' · '))}</small></span><span class="pr">${esc(p.id === 'Edit request' && p.price != null ? p.price + ' KD / ' + (p.perChanges || 3) : kdTxt(p.price))}</span><span class="chev">›</span></div>`;
   }).join('');
   const nameOfP = (id) => { const p = ST.products.find((x) => x.id === id); return p ? (SHORT[id] || p.en || id) : id; };
   $('stAddons').innerHTML = ST.addons.map((a, i) => {
@@ -2265,7 +2269,9 @@ function openProduct(i) {
     ${area('sp-den', 'Short description (English)', p.descEn, 'maxlength="200"')}${area('sp-dar', 'Short description (Arabic)', p.descAr, 'maxlength="200" dir="rtl"')}
     ${area('sp-ien', 'What’s included (English) <span style="color:var(--muted);font-weight:400">optional</span>', p.incEn, 'maxlength="160" placeholder="' + (p.builtin ? 'Leave empty to keep the current text' : 'e.g. One card, ready to share') + '"')}
     ${area('sp-iar', 'What’s included (Arabic) <span style="color:var(--muted);font-weight:400">optional</span>', p.incAr, 'maxlength="160" dir="rtl"')}
-    <div class="two3"><div><label class="l" for="sp-price">Price</label><div class="stnum"><input class="in" id="sp-price" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(p.price == null ? '' : p.price)}"><span>KD</span></div></div><div></div></div>
+    <div class="two3"><div><label class="l" for="sp-price">${p.id === 'Edit request' ? 'Price per post' : 'Price'}</label><div class="stnum"><input class="in" id="sp-price" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(p.price == null ? '' : p.price)}"><span>KD</span></div></div>
+      ${p.id === 'Edit request' ? `<div><label class="l" for="sp-per">For every</label><div class="stnum"><input class="in" id="sp-per" type="number" inputmode="numeric" min="1" step="1" value="${esc(p.perChanges || 3)}"><span>changes</span></div></div>` : '<div></div>'}</div>
+    ${p.id === 'Edit request' ? `<p class="sthint">A post with 1–${esc(p.perChanges || 3)} changes costs this price; each ${esc(p.perChanges || 3)} more changes add it again. Customers can add as many posts as they like.</p>` : ''}
     <label class="switch" style="margin-top:16px"><input type="checkbox" id="sp-on" ${p.on ? 'checked' : ''}><span></span><b>Show on the order page</b></label>
     <p class="sthint">Switched off, customers can’t order it, but you can still add orders for it yourself.</p>
 
@@ -2288,7 +2294,7 @@ function openProduct(i) {
         <div class="amt"><input class="in" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(stEdit.prices[a.id] == null ? 5 : stEdit.prices[a.id])}"><span>KD</span></div></div>`).join('') || '<p class="sthint">No add-ons yet.</p>'}</div></div>
 
     <div class="stsec"><b>Order form</b>
-      ${p.builtin ? `<p class="sthint">This order type has its own form, made for it.</p>`
+      ${p.builtin ? `<p class="sthint">${p.id === 'Edit request' ? 'Customers find their old order by order number or WhatsApp (or upload their design), then list the changes for each post.' : 'This order type has its own form, made for it.'}</p>`
         : `<p class="sthint">Pick what customers fill in. Their name and WhatsApp number are always asked.</p>
            <div class="fchips" id="sp-fields">${(D.formFields || Object.keys(FIELD_NAMES)).map((k) => `<button type="button" data-f="${k}" class="${(p.fields || []).includes(k) ? 'on' : ''}">${esc(FIELD_NAMES[k] || k)}</button>`).join('')}</div>`}
     </div>`;
@@ -2310,6 +2316,7 @@ function saveProduct() {
     points: n('sp-pts'), lead: n('sp-lead'), fast: $('sp-fast').checked, fastPrice: n('sp-fprice') || 0, fastPerDay: n('sp-fday') || 0 });
   if (out.points == null || !(out.points >= 0)) return stErr('Add the points this order type takes');
   if (out.lead == null || !(out.lead >= 0)) return stErr('Add the lead time in working days');
+  if ($('sp-per')) { out.perChanges = Math.max(1, Math.round(Number($('sp-per').value) || 3)); }
   if ($('sp-fields')) { out.fields = [...$('sp-fields').querySelectorAll('.on')].map((b) => b.dataset.f); if (!out.fields.length) return stErr('Pick at least one thing for the form'); }
   if (isNew) { out.id = ''; ST.products.push(out); } else ST.products[i] = out;
   const key = isNew ? en : out.id;   // new ones get their id from the name when saved
