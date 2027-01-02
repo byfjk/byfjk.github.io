@@ -143,6 +143,11 @@
   .p-done{ display:inline-flex; align-items:center; gap:4px; }
   .tag2.pvt{ background:#E3EEEF; color:#2C5A61; white-space:nowrap; }
   .tag2.pvt.last{ background:#FFF1DC; color:#8A5410; }
+  .tag2.rfd{ background:#FFF1DC; color:#8A5410; }
+  .rfnote{ background:#FFF6E8; border:1px solid #F2DDB8; border-radius:14px; padding:12px 14px; margin-top:8px; text-align:left; }
+  .rfnote b{ display:block; font-size:15px; color:#7A4B0C; } .rfnote span{ display:block; margin-top:3px; font-size:13.5px; color:#7A5A2E; line-height:1.45; }
+  .rfdone{ border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:var(--card); }
+  .rfdone b{ display:block; font-size:15px; } .rfdone span{ display:block; margin-top:3px; font-size:13.5px; color:var(--muted); }
   .pvcount{ display:block; margin-top:6px; font-size:12.5px; font-weight:600; color:var(--muted); }
   .lastpv{ background:#FFF6E8; border:1px solid #F2DDB8; border-radius:14px; padding:12px 14px; margin:6px 0 2px; }
   .lastpv b{ display:block; font-size:14.5px; color:#7A4B0C; }
@@ -753,7 +758,7 @@ const PAYMENT_LINK = '';
 // Her page for sending previews with the picture (the share menu is blocked inside Google's frame)
 const SEND_PAGE = 'https://byfjk.github.io/send/';
 // shown on the passcode screen and the Dashboard, so she can check every device has the latest Studio
-const STUDIO_VERSION = '2 Jan · v8';
+const STUDIO_VERSION = '2 Jan · v10';
 {
 // order types come from Store settings (gear icon); these three are used until the sheet answers
 const svcList = () => (D && D.store && D.store.products ? D.store.products.map((p) => p.id) : ['Template', 'Custom design', 'Custom logo']);
@@ -887,6 +892,7 @@ const SAMPLE = (() => {
     mk(1010, 'Shaikha T.', 'Template', 'Confirmed', wd[1]),
     mk(1011, 'Ghadeer N.', 'Custom design', 'Confirmed', wd[3]),
     mk(1014, 'Lulu K.', 'Template', 'Confirmed', wd[4]),
+    mk(1016, 'Wadha M.', 'Template', 'Cancelled', past(2), { payment: 'Paid', firstSent: '', notes: 'Ordered on the website (English)\nPaid through Hesabe on 30/12/2026 14:10 · 10.000 KD · payment ID 102700259000145001' }),
     mk(1015, 'Bedour S.', 'Edit request', 'Confirmed', wd[1], { told: 'No', received: today, notes: 'Ordered on the website (English)',
       details: 'Edits on order: FJK10122602\nChanges:\nPost 1 (4 changes, 10 KD):\n• Change names/text: Bedour & Faisal\n• New invitation post (same theme): Reception, Friday 6 Feb, 8 pm, Jumeirah\n• Change: Date to 5 February\n• Change: Gold text instead of rose\nPost 2 (1 change, 5 KD):\n• Change names/text: Thank you for coming\nPrice: 15 KD' }),
     mk(1012, 'Noor A.', 'Template', 'Confirmed', addDays(today, 1), { fast: true, told: 'No', received: today, notes: 'FAST TRACK (24 hrs)\nOrdered on the website (English)' }),
@@ -989,6 +995,7 @@ const SAMPLE = (() => {
       if (r.action === 'preview' || r.action === 'delivered') o.firstSent = o.firstSent || today;
       if (r.action === 'revision') { o.status = 'Revision'; o.revisions++; o.revDue = wd[1]; }
       if (r.action === 'told') o.told = 'Yes';
+      if (r.action === 'refunded') { o.payment = 'Refunded'; o.notes = (o.notes ? o.notes + '\n' : '') + r.value; }
       if (r.action === 'refund') { o.status = 'Cancelled'; o.notes = (o.notes ? o.notes + '\n' : '') + r.value; }
       if (r.action === 'startpay') { o.status = 'In progress'; if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = r.value; }
       if (r.action === 'paylink') { if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = r.value; }
@@ -1107,8 +1114,9 @@ function waText(o, kind, extra) {
             : `Hi ${first}, just a gentle follow-up on the design options for order ${ID(o.no)} 🤍\nPlease let me know which one you'd like by replying to its picture, and send any changes in one message.`)
       : (ar ? `أهلاً ${first}، أتابع معك بخصوص ${Number(o.revisions) > 0 ? 'التعديلات على' : 'معاينة'} طلبك رقم ${ID(o.no)} 🤍\nإذا كان كل شيء مناسبًا، يرجى الرد بكلمة "موافق" لأجهّز التصميم النهائي، أو أرسل التعديلات في رسالة واحدة.`
             : `Hi ${first}, just a gentle follow-up on the ${Number(o.revisions) > 0 ? 'edits' : 'preview'} for order ${ID(o.no)} 🤍\nIf everything looks good, just reply "approved" and I'll prepare the final design. If you'd like any changes, send them all in one message.`),
-    cancel: ar ? `أهلاً ${first}، تم إلغاء طلبك رقم ${ID(o.no)} لدى by.fjk.\nإذا كان ذلك خطأ أو ترغب في الحجز مجددًا، يسعدني تواصلك هنا 🤍`
-               : `Hi ${first}, your order ${ID(o.no)} with by.fjk has been cancelled.\nIf this is a mistake or you'd like to book again, just reply here 🤍`,
+    cancel: (ar ? `أهلاً ${first}، تم إلغاء طلبك رقم ${ID(o.no)} لدى by.fjk.` : `Hi ${first}, your order ${ID(o.no)} with by.fjk has been cancelled.`) +
+      (extra.refund ? (ar ? `\nسيتم استرجاع ${extra.refund} د.ك إلى نفس وسيلة الدفع.` : `\nI'll refund ${extra.refund} KD to the card or KNET account you paid with.`) : '') +
+      (ar ? `\nإذا كان ذلك خطأ أو ترغب في الحجز مجددًا، يسعدني تواصلك هنا 🤍` : `\nIf this is a mistake or you'd like to book again, just reply here 🤍`),
     chat: '',
   };
   return T[kind] || '';
@@ -1116,6 +1124,7 @@ function waText(o, kind, extra) {
 // Paid / Unpaid on every order she has picked up (finished orders show it in their status instead)
 const PICKED = ['In progress', 'Preview sent', 'Revision'];
 function payTag(o) {
+  if (o.status === 'Cancelled') return o.payment === 'Refunded' ? '<span class="tag2 paid">Refunded</span>' : refundDueOf(o) ? `<span class="tag2 rfd">Refund due · ${refundDueOf(o)} KD</span>` : '';
   if (!PICKED.includes(o.status)) return '';
   if (o.payment === 'Paid') return '<span class="tag2 paid">Paid</span>';
   if (o.payment === 'Deposit') return '<span class="tag2 pay">Partially paid</span>';
@@ -1215,7 +1224,7 @@ function taskRow(o, opts) {
                (isEdits(o) && o.status === 'In progress' ? '<span class="tag2">Edits</span>' : '') +
                payTag(o) + pvTag(o) + waitTag(o) + (opts.tag ? `<span class="tag2 ${opts.tag.indexOf('Submit') === 0 ? 'submit' : ''}">${esc(opts.tag)}</span>` : '') +
                // paid before pick-up (e.g. an existing order): still show it
-               (opts.status && o.payment === 'Paid' && !PICKED.includes(o.status) && o.status !== 'Delivered' ? '<span class="tag2 paid">Paid</span>' : '');
+               (opts.status && o.payment === 'Paid' && !PICKED.includes(o.status) && o.status !== 'Delivered' && o.status !== 'Cancelled' ? '<span class="tag2 paid">Paid</span>' : '');
   const href = step && step.wa ? waLink(o, step.wa) : '';
   const btn = step && step.action === 'reply' ? `<button class="act" data-open="${esc(o.no)}" type="button">${esc(step.label)}</button>` : step ? (href
       ? `<a class="act ${step.wa === 'confirm' ? 'wa' : ''}" data-act="${step.action}" data-no="${esc(o.no)}" href="${esc(href)}" target="_blank" rel="noopener">${esc(step.label)}</a>`
@@ -1577,6 +1586,21 @@ let mPeriod = (VIEW0 && VIEW0.mPeriod) || 'month';
 const kd = (v) => (Math.round(v * 1000) / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' KD';
 const kd1 = (v) => (Math.round(v * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' KD';   // averages
 // a cancelled order keeps only what wasn't refunded (the "Kept after cancelling" note): that is still income
+// ---------- refunds after a cancel (she sends them from her Hesabe dashboard, then marks them here) ----------
+const hesabeIdOf = (o) => { const m = String(o.notes || '').match(/payment ID (\d+)/gi); return m ? m[m.length - 1].replace(/\D/g, '') : ''; };
+const lastNum = (o, rx) => { const m = String(o.notes || '').match(rx); return m ? Number(m[m.length - 1].replace(/[^\d.]/g, '')) || 0 : null; };
+const paidBefore = (o) => {   // what the customer had paid when it was cancelled
+  if (o.payment === 'Paid' || /after this order was cancelled/i.test(o.notes || '')) return Number(priceOf(o)) || 0;
+  if (o.payment === 'Deposit') return lastNum(o, /Paid so far:\s*[\d.]+/gi) || 0;
+  return 0;
+};
+function refundDueOf(o) {   // KD still to refund on a cancelled order (0 when nothing is due or it's done)
+  if (o.status !== 'Cancelled' || o.payment === 'Refunded') return 0;
+  const due = lastNum(o, /Refund due:\s*[\d.]+/gi);
+  if (due != null) return due;
+  if (/Kept after cancelling/i.test(o.notes || '')) return 0;
+  return paidBefore(o);
+}
 const keptOf = (o) => { const m = String(o.notes || '').match(/Kept after cancelling:\s*([\d.]+)/i); return m ? Number(m[1]) || 0 : 0; };
 const amountOf = (o) => o.status === 'Cancelled' ? keptOf(o) : Number(priceOf(o)) || 0;
 const addonsOf = (o) => { const m = String(o.details || '').match(/Add-ons:([\s\S]*?)(?:\nPrice:|$)/i); let t = 0;
@@ -1760,8 +1784,8 @@ function openSheet(no) {
     ${primary ? (step.action === 'reply' ? primary : primary.replace('class="act', 'class="act big-act')) : ''}
     ${chat ? `<a class="act soft big-act" href="${esc(chat)}" target="_blank" rel="noopener">Message customer</a>` : ''}
     ${chat ? `<div class="lrow"><span>WhatsApp messages in</span>${langSeg(o, 'cardLang')}</div>` : ''}
-    <label class="l">Payment</label>
-    <div class="seg">${[['unpaid', 'Not paid'], ['deposit', 'Partially paid'], ['paid', 'Paid']].map(([a, l]) => `<button type="button" data-act="${a}" data-no="${esc(o.no)}" class="${(o.payment === 'Paid' ? 'Paid' : o.payment === 'Deposit' ? 'Partially paid' : 'Not paid') === l ? 'sel' : ''}">${l}</button>`).join('')}</div>
+    ${o.status === 'Cancelled' ? refundBox(o) : `<label class="l">Payment</label>
+    <div class="seg">${[['unpaid', 'Not paid'], ['deposit', 'Partially paid'], ['paid', 'Paid']].map(([a, l]) => `<button type="button" data-act="${a}" data-no="${esc(o.no)}" class="${(o.payment === 'Paid' ? 'Paid' : o.payment === 'Deposit' ? 'Partially paid' : 'Not paid') === l ? 'sel' : ''}">${l}</button>`).join('')}</div>`}
 
     ${postTextOf(o) ? `<div class="lrow" style="margin-top:18px"><label class="l" style="margin:0">Post text</label>
       <button type="button" class="copybtn" data-copy-post="${esc(o.no)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copy</span></button></div>
@@ -1798,18 +1822,29 @@ function openSheet(no) {
   }
   const cb = $('cancelBtn');
   if (cb) cb.onclick = () => {
-    const wa = waLink(o, 'cancel');
+    const paid = paidBefore(o), hid = hesabeIdOf(o);
+    const wa = waLink(o, 'cancel', { refund: paid });
     // a confirm pop-up first, so an order is never cancelled by a slip of the finger
     confirmBox('Cancel this order?',
       `<p class="note" style="margin-top:0"><b>${esc(o.name)}</b> · ${esc(ID(o.no))} · ${esc(o.service)}</p>
        <p class="note">Its date is freed for other orders. This can’t be undone from the app.</p>` +
+      (paid ? `<div class="rfnote"><b>Refund ${paid} KD in Hesabe</b><span>The customer paid ${paid} KD${hid ? ' (payment ID ' + esc(hid) + ')' : ''}. Send the refund from your Hesabe dashboard, then tap “Mark as refunded” on the order.</span></div>` : '') +
       (wa ? `<label class="switch" style="margin-top:12px;font-size:14.5px"><input type="checkbox" id="cancelMsg" checked><span></span><b>Tell the customer on WhatsApp</b></label>` : ''),
       'Cancel order', true, () => {
         if (wa && $('cancelMsg') && $('cancelMsg').checked) window.open(wa, '_blank');
-        act('cancel', o.no);
+        if (paid) act('refund', o.no, 'Cancelled. Refund due: ' + paid + ' KD (send it in Hesabe' + (hid ? ', payment ID ' + hid : '') + ')');
+        else act('cancel', o.no);
       });
     const no = $('m-no'); if (no) no.textContent = 'Keep order';
   };
+}
+function refundBox(o) {
+  const due = refundDueOf(o), hid = hesabeIdOf(o);
+  if (o.payment === 'Refunded') return `<label class="l">Payment</label><div class="rfdone"><b>Refunded</b><span>${esc((String(o.notes || '').match(/Refunded [^\n]*/gi) || ['']).pop())}</span></div>`;
+  if (!due) return `<label class="l">Payment</label><div class="rfdone"><b>${o.payment === 'Paid' || o.payment === 'Deposit' ? 'Nothing to refund' : 'Not paid'}</b>${keptOf(o) ? `<span>You kept ${keptOf(o)} KD (fast track and cancellation fee).</span>` : ''}</div>`;
+  return `<label class="l">Refund</label>
+    <div class="rfnote"><b>Refund ${due} KD in Hesabe</b><span>${hid ? 'Payment ID ' + esc(hid) + '. ' : ''}Send it from your Hesabe dashboard (Transactions ▸ this payment ▸ Refund), then mark it here.</span>
+      <button type="button" class="act big-act" data-act="refunded" data-no="${esc(o.no)}" style="margin-top:12px">Mark as refunded</button></div>`;
 }
 function closeSheet() { openNo = null; $('sheet').classList.remove('open'); $('shade').classList.remove('open'); if (!fsMode) document.body.classList.remove('locked'); }
 $('shade').onclick = closeSheet;
@@ -1823,6 +1858,7 @@ function applyLocal(o, action, value) {
   if (action === 'preview' || action === 'delivered') o.firstSent = o.firstSent || D.today;
   if (action === 'revision') { o.status = 'Revision'; o.revisions = (Number(o.revisions) || 0) + 1; o.revDue = D.days.find((d) => d > D.today) || D.today; }
   if (action === 'told') o.told = 'Yes';
+  if (action === 'refunded') { o.payment = 'Refunded'; o.notes = (o.notes ? o.notes + '\n' : '') + value; }
   if (action === 'refund') { o.status = 'Cancelled'; o.notes = (o.notes ? o.notes + '\n' : '') + value; }
   if (action === 'startpay') { o.status = 'In progress'; if (o.payment !== 'Paid') o.payment = 'Link sent'; o.payLink = value; }
   if (action === 'paylink') { if (o.payment !== 'Paid' && o.payment !== 'Deposit') o.payment = 'Link sent'; o.payLink = value; }
@@ -1840,7 +1876,7 @@ function act(action, no, given) {
   if (action === 'date') { value = $('s-date').value; if (!value) return toast('Pick a date first', 'err'); }
   if (action === 'note') value = $('s-note').value;
   const doneMsg = { startpay: 'Picked up · payment link sent', paylink: 'Payment link sent again', told: 'Order accepted', confirm: 'Moved to backlog', start: 'Picked up', preview: 'Sent to customer', revision: 'Edits added to backlog',
-                    delivered: 'Delivered · pending payment', remind: 'Reminder sent', deposit: 'Marked as partially paid', cancel: 'Order cancelled', refund: 'Order cancelled · refund noted', paid: 'Marked as paid', unpaid: 'Marked as not paid', date: 'Delivery date updated', note: 'Notes saved', waiting: 'Moved to missing details' };
+                    delivered: 'Delivered · pending payment', remind: 'Reminder sent', deposit: 'Marked as partially paid', cancel: 'Order cancelled', refund: 'Order cancelled · refund noted', refunded: 'Marked as refunded', paid: 'Marked as paid', unpaid: 'Marked as not paid', date: 'Delivery date updated', note: 'Notes saved', waiting: 'Moved to missing details' };
   // A status or payment change closes the order; notes and date edits keep it open
   if (action !== 'note' && action !== 'date' && action !== 'remind') closeSheet();
   applyLocal(o, action, value); render(); toast(doneMsg[action] || 'Saved');
@@ -1862,9 +1898,23 @@ document.addEventListener('click', (e) => {
       (navigator.clipboard ? navigator.clipboard.writeText(o.payLink) : Promise.reject()).then(() => toast('Payment link copied'), () => toast('Couldn’t copy: long-press the link instead', 'err'));
       return;
     }
+    // moving a paid order back to partly paid or not paid: easy to tap by mistake, so it asks first
+    if ((ac === 'deposit' || ac === 'unpaid') && o && o.payment === 'Paid' && !a.dataset.sure) {
+      e.preventDefault();
+      const hes = /Paid through Hesabe/i.test(o.notes || '');
+      return confirmBox('Mark as ' + (ac === 'deposit' ? 'partially paid' : 'not paid') + '?',
+        (hes ? 'This order was paid in full through Hesabe. ' : 'This order is marked as paid. ') + 'Change it only if that’s not right.',
+        'Yes, change it', false, () => act(ac, o.no));
+    }
     if (ac === 'addaddon' && o) { e.preventDefault(); closeSheet(); return openAddon(o); }
     if (ac === 'morerounds' && o) { e.preventDefault(); closeSheet(); return openAddon(o, 'rounds'); }
     if (ac === 'cancelrefund' && o) { e.preventDefault(); return askRefund(o); }
+    if (ac === 'refunded' && o) {
+      e.preventDefault();
+      const due = refundDueOf(o);
+      return confirmBox('Refund sent in Hesabe?', `<p class="note" style="margin-top:0">Mark <b>${due} KD</b> as refunded to ${esc(o.name)} only after you’ve sent it from your Hesabe dashboard.</p>`,
+        'Yes, it’s refunded', false, () => act('refunded', o.no, 'Refunded ' + due + ' KD in Hesabe'));
+    }
     if (o && waNum(o.whatsapp)) {
       if (ac === 'start' && o.status === 'Confirmed' && o.payment !== 'Paid') { e.preventDefault(); closeSheet(); return openMsg('pay', o); }
       if (ac === 'preview') { e.preventDefault(); closeSheet(); return openMsg('share', o, isEdits(o) ? 'edits' : 'preview', 'preview'); }
