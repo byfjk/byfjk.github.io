@@ -758,7 +758,7 @@ const PAYMENT_LINK = '';
 // Her page for sending previews with the picture (the share menu is blocked inside Google's frame)
 const SEND_PAGE = 'https://byfjk.github.io/send/';
 // shown on the passcode screen and the Dashboard, so she can check every device has the latest Studio
-const STUDIO_VERSION = '2 Jan · v10';
+const STUDIO_VERSION = '2 Jan · v11';
 {
 // order types come from Store settings (gear icon); these three are used until the sheet answers
 const svcList = () => (D && D.store && D.store.products ? D.store.products.map((p) => p.id) : ['Template', 'Custom design', 'Custom logo']);
@@ -850,6 +850,19 @@ const viaGoogle = !!(window.google && google.script && google.script.run);
 const live = viaGoogle || !!API_URL;
 
 // ---------- talking to the sheet (sample data in the preview) ----------
+// A dropped connection (phone just woke up, Wi-Fi to mobile data, Google busy for a moment) shows up as
+// "Load failed" / "Failed to fetch" / a page that isn't JSON. Those are worth one or two quiet retries.
+const netError = (e) => e instanceof TypeError || /load failed|failed to fetch|networkerror|network connection|timed out|did not match the expected pattern|unexpected token|json|no answer from the sheet|service (is )?unavailable|try again later|server error|lock|simultaneous invocations|exceeded maximum execution/i.test(String(e && e.message || e));
+const READS = ['getStudioData', 'ping'];   // safe to ask twice; saves are never repeated on their own
+function callSafe(fn, arg, tries) {
+  tries = tries == null ? 3 : tries;
+  return call(fn, arg).catch((e) => {
+    if (tries <= 1 || !READS.includes(fn) || !netError(e)) throw e;
+    return new Promise((r) => setTimeout(r, (4 - tries) * 1200)).then(() => callSafe(fn, arg, tries - 1));
+  });
+}
+const friendly = (e, what) => netError(e) ? 'Couldn’t reach the sheet (' + (navigator.onLine === false ? 'no internet' : 'weak connection') + '). ' + (what || 'Pull down or tap refresh to try again.')
+  : ((e && e.message) || 'Something went wrong').replace(/^(Exception|Error):\s*/, '');
 function call(fn, arg) {
   if (viaGoogle) return new Promise((res, rej) => {
     const r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
@@ -1884,7 +1897,7 @@ function act(action, no, given) {
   call('updateOrder', { row: o.row, no: o.no, action, value, pass }).then((d) => {
     pending--; if (!pending) { D = d; keepData(); render(); }
   }).catch((e) => {
-    pending--; toast("Couldn't save: " + ((e && e.message) || 'please try again'), 'err'); load();
+    pending--; toast(netError(e) ? friendly(e, 'Not saved. Check it after refreshing.') : "Couldn't save: " + ((e && e.message) || 'please try again'), 'err'); load(true);
   }).then(() => { if (!pending) $('refresh').classList.remove('spin'); });
 }
 document.addEventListener('click', (e) => {
@@ -2946,13 +2959,14 @@ window.addEventListener('pagehide', saveView);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveView(); });
 let viewT = 0; window.addEventListener('scroll', () => { clearTimeout(viewT); viewT = setTimeout(saveView, 300); }, { passive: true });
 document.addEventListener('click', () => setTimeout(saveView, 0));
-function load() {
+function load(quiet) {
   if (!pass) { showLock(); return; }
   $('refresh').classList.add('spin');
-  call('getStudioData', pass).then((d) => { if (pending) return; D = d; keepData(); render(); if (!document.querySelector('.view.show') || $('v-lock').classList.contains('show')) showApp(); })
+  callSafe('getStudioData', pass).then((d) => { if (pending) return; D = d; keepData(); render(); if (!document.querySelector('.view.show') || $('v-lock').classList.contains('show')) showApp(); })
     .catch((e) => {
       if (passProblem(e)) { if (!/Too many/i.test(e.message)) savePass(''); showLock(e.message.replace(/^(Exception|Error):\s*/, '')); }
-      else toast((e && e.message) || 'Could not load. Check the connection.', 'err');
+      // coming back to the app: if the last orders are on screen, a failed refresh stays quiet
+      else if (!(quiet === true && D && netError(e))) toast(friendly(e), 'err');
     })
     .then(() => $('refresh').classList.remove('spin'));
 }
@@ -2961,8 +2975,8 @@ $('unlock').onclick = () => {
   if (!p) { showLock('Enter the passcode.'); return; }
   const btn = $('unlock'); btn.disabled = true; btn.textContent = 'Opening…';
   // one call checks the passcode and brings the orders back together
-  call('getStudioData', p).then((d) => { savePass(p); $('pass').value = ''; D = d; keepData(); render(); showApp(); })
-    .catch((e) => showLock(((e && e.message) || 'Could not check the passcode.').replace(/^(Exception|Error):\s*/, '')))
+  callSafe('getStudioData', p).then((d) => { savePass(p); $('pass').value = ''; D = d; keepData(); render(); showApp(); })
+    .catch((e) => showLock(netError(e) ? friendly(e, 'Try again in a moment.') : ((e && e.message) || 'Could not check the passcode.').replace(/^(Exception|Error):\s*/, '')))
     .then(() => { btn.disabled = false; btn.textContent = 'Open studio'; });
 };
 $('pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('unlock').click(); });
@@ -3020,8 +3034,10 @@ $('cal').addEventListener('click', (e) => {
   if (b && !b.disabled) { $('cal').classList.remove('open'); $('calBtn').classList.remove('on'); calMonth = null; setDay(b.dataset.day); }
 });
 $('dayStrip').addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-day]'); if (b) setDay(b.dataset.day); });
-$('refresh').onclick = load;
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !busy && !pending && pass) load(); });
+$('refresh').onclick = () => load();
+let wakeTimer = null;   // give the phone a moment to reconnect after waking up
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !busy && !pending && pass) { clearTimeout(wakeTimer); wakeTimer = setTimeout(() => load(true), 900); } });
+window.addEventListener('online', () => { if (pass && !busy && !pending) load(true); });
 if (!live) $('sample').style.display = 'block';
 // Open straight away with the data from last time, then refresh
 if (pass) { const c = cachedData(); if (c && c.orders) { D = c; render(); showApp(); } }
